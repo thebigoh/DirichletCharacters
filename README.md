@@ -7,9 +7,17 @@ Uses Conrey's notation, as on the LMFDB. Allows for multiplying characters, rais
 The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitzer as part of our work "Counting Zeros of Dirichlet L-Functions" (https://arxiv.org/abs/2005.02989).
 
 ## Metadata
-      Author: Kevin O'Bryant
-      Date:   July 24, 2018
-      License:Feel free to use and reuse however, noncommercially, but I'd appreciate a citation if you have one to give. And prior permission for commercial use.
+      Author:  Kevin O'Bryant
+      Version: 2
+      Date:    December 20, 2026
+      License: Feel free to use and reuse however, noncommercially, but I'd appreciate a citation if you have one to give. And prior permission for commercial use.
+
+## New in Version 2
+- `CountLZeros[chi, T]` counts the zeros of the L-series of `chi` in the critical strip whose height is in `T`, where `T` is an `Interval` (possibly with several pieces). It moves to the inducing character, uses the table of zeros where the table applies, and uses the argument principle numerically elsewhere.
+- `LSeriesZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
+- `NTchi` assumed that the character is primitive. It is kept for compatibility, and now calls `CountLZeros`.
+- `CountLZeros` and `LSeriesZeros` test their inputs, and give a message when the input does not make sense.
+- Unit tests for `CountLZeros` and `LSeriesZeros`, with expected values from the LMFDB.
 
 ## Getting Started
 Put DirichletCharacters.wl in the directory FileNameJoin[{$UserBaseDirectory, "Applications"}]
@@ -19,4 +27,48 @@ Use "<< DirichletCharacters`" (without the double-quotes, but with the backward 
 
 Examples are in the DCExamples.nb file.
 
-Unit tests are in the CharacterUnitTest.nb file.
+Unit tests are in the CharacterUnitTests.nb file.
+
+## Commands
+Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After loading the package, `?CountLZeros` (for example) gives the details of a command, and ``?DirichletCharacters`*`` lists them all.
+
+### Characters
+- `DC[q,i]` is the character with modulus `q` and Conrey index `i`, and `DC[q,i][n]` is its value at `n`.
+- `CharacterQ[chi]` tests whether `chi` is a valid character.
+- `CharacterModulus[chi]` and `ConreyIndex[chi]` return `q` and `i`.
+- `CharacterIndices[q]` lists the indices of the characters with modulus `q`.
+- `CharacterGroup[q]` lists the characters with modulus `q`.
+- `CharacterTable[q]` is the table of values of the characters with modulus `q`.
+- `Generators[q]` lists residues that generate the group of units modulo `q`.
+- `IdentifyCharacter[values]` finds the character with a given list of values.
+- `ConreyIndexToMathematicaIndex[chi]` and `ConreyIndexFromMathematicaIndex[q,j]` translate between `DC[q,i]` and the built-in `DirichletCharacter[q,j,n]`.
+- `LMFDBLink[chi]` gives links to the character and its L-series in the LMFDB.
+
+### Properties
+- `TrivialCharacterQ[chi]`, `PrincipalCharacterQ[chi]`, `RealCharacterQ[chi]`, `PrimitiveCharacterQ[chi]`
+- `Sign[chi]`, `EvenQ[chi]`, `OddQ[chi]`
+- `CharacterOrder[chi]` is the order of `chi` in the group of characters.
+
+### Arithmetic
+- `chi1 * chi2` and `chi^n` multiply characters, including characters with different moduli.
+- `chi1 == chi2` tests whether two characters, possibly with different moduli, are the same function.
+- `ConjugateCharacter[chi]` is the complex conjugate of `chi`.
+- `LiftCharacter[chi, Q]` is the character with modulus `Q` induced by `chi`.
+
+### Conductors and primitive characters
+- `InducedModulusQ[chi, d]` tests whether `d` is an induced modulus of `chi`, and `InducedModuli[chi]` lists the induced moduli.
+- `Conductor[chi]` is the conductor of `chi`.
+- `InducingCharacter[chi]` is the primitive character that induces `chi`.
+- `PrimitiveCharacters[q]` lists the primitive characters with modulus `q`.
+- `NumberOfPrimitiveCharacters[q]` and `NumberOfPrimitiveCharacters[q, a]` count them, and count those with a given parity.
+
+### L-series and their zeros
+- `DirichletL[chi, s]` is the value of the L-series of `chi` at `s`.
+- `LSeriesXi[chi, t]` is a symmetrized form of the L-series.
+- `CountLZeros[chi, T]` is the number of zeros whose height is in the `Interval` `T`.
+- `LSeriesZeros[chi, T]` lists the heights in `T` of the zeros.
+- `LSeriesZeroHeights[chi]` returns the rigorously computed zeros from the table.
+- `CharacterData` is the table itself. It is loaded when needed.
+- `NTchi[chi, T]` is the old name for `CountLZeros[chi, T]`.
+
+`CharacterDecomposition` has a usage message, but it is not implemented.

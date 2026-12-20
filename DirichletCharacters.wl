@@ -5,7 +5,7 @@
 
 
 (* ::Chapter:: *)
-(*Enhanced functionality for handling Dirichlet characters. The primary enhancement is via the use of Conrey's notation, which makes arithmetic with characters transparent.*)
+(*Enhanced functionality for handling Dirichlet characters. A primary enhancement is via the use of Conrey's notation, which makes arithmetic with characters transparent.*)
 
 
 BeginPackage["DirichletCharacters`"]
@@ -33,18 +33,18 @@ IdentifyCharacter::usage="IdentifyCharacter[LOV] returns the character with modu
 CharacterIndices::usage="CharacterIndices[q] returns the subset of {1,...,q} of numbers that are relatively prime to q.";
 CharacterGroup::usage="CharacterGroup[q] returns the list of all EulerPhi[q] characters with modulus q.";
 
-LMFDBLink::usage="LMFDBLink[\[Chi]] returns hyperlinks into the L-Series and Maass Forms Database (LMFDB) for the character and for the associated L-series.";
+LMFDBLink::usage="LMFDBLink[\[Chi]] returns hyperlinks into the L-functions and Modular Forms Database (LMFDB) for the character and, if the character is primitive, for the associated L-series.";
 
 TrivialCharacterQ::usage="TrivialCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is the trivial character. That is, if q==1.";
 PrincipalCharacterQ::usage="PrincipalCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is a principal character. That is, if Mod[i,q]==1.";
 RealCharacterQ::usage="RealCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is a real character. That is, if Mod[i^2,q]==1.";
-Sign::usage = Sign::usage<>"For a character \[Chi]=DC[q,i], Sign[\[Chi]] returns 1 or -1 according to whether \[Chi] is an even or odd function. That is, it returns \[Chi](-1).";
-EvenQ::usage = EvenQ::usage<>"For a character \[Chi]=DC[q,i], EvenQ[\[Chi]] returns True if \[Chi] is an even function, and False otherwise.";
-OddQ::usage = OddQ::usage<>"For a character \[Chi]=DC[q,i], OddQ[\[Chi]] returns True if \[Chi] is an odd function, and False otherwise.";
+Sign::usage = Sign::usage<>" For a character \[Chi]=DC[q,i], Sign[\[Chi]] returns 1 or -1 according to whether \[Chi] is an even or odd function. That is, it returns \[Chi](-1).";
+EvenQ::usage = EvenQ::usage<>" For a character \[Chi]=DC[q,i], EvenQ[\[Chi]] returns True if \[Chi] is an even function, and False otherwise.";
+OddQ::usage = OddQ::usage<>" For a character \[Chi]=DC[q,i], OddQ[\[Chi]] returns True if \[Chi] is an odd function, and False otherwise.";
 PrimitiveCharacterQ::usage="PrimitiveCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is a primitive character, and False otherwise.";
 
 InducedModulusQ::usage="InducedModulusQ[\[Chi],d] returns true if d is an induced modulus for the character \[Chi] (with \[Chi] input in the form DC[q,i]).";
-InducedModuli::usage="InducedModulusQ[\[Chi]] returns a list of the induced moduli for the character \[Chi] (with \[Chi] input in the form DC[q,i]).";
+InducedModuli::usage="InducedModuli[\[Chi]] returns a list of the induced moduli for the character \[Chi] (with \[Chi] input in the form DC[q,i]).";
 Conductor::usage="Conductor[\[Chi]] returns the conductor of \[Chi] (with \[Chi] input in the form DC[q,i]).";
 
 NumberOfPrimitiveCharacters::usage="NumberOfPrimitiveCharacters[q] returns the number of primitive characters modulo q. \
@@ -63,13 +63,21 @@ CharacterDecomposition::usage="Not implemented. CharacterDecomposition[LOV] retu
 
 DirichletL::usage="DirichletL[\[Chi],s] returns the evaluation of the L-series for \[Chi] evaluated at s. This uses the built in Mathematica DirichletL function.";
 LSeriesXi::usage="LSeriesXi[\[Chi],t] returns a symmetrized form of the Dirichlet L-series for the character \[Chi], given in the form DC[q,i], evaluated at t.";
-LSeriesZeros::usage="LSeriesZeros[\[Chi],interval,stepsize] evaluates the (symmetrized) L series Xi[\[Chi],t] for the character \[Chi], given in the form DC[q,i], in the interval, given in the form Interval[{a,b}] at points at most stepsize apart, and uses bisection whenever there is a sign change. Returns a list of real numbers that are the imaginary parts of zeros of the L series on the critical line. This may miss zeros!";
-NTchi::usage="NTchi[\[Chi],Interval[{a,b}]] uses numerical integration to compute the number of zeros of L(s,\[Chi]) whose height is between a and b.";
+LSeriesZeros::usage="LSeriesZeros[\[Chi],T] returns the sorted list of the heights in T of the zeros of the L-series of the character \[Chi], given in the form DC[q,i]. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
+The zeros are those of the primitive character that induces \[Chi]. The table of rigorously computed zeros (correct to within 2*10^-12) is used for the part of T that it covers. \
+In the rest of T, the zeros on the critical line are located by sign changes (without proof, to about 10 decimal places), and a warning is given if the number found is different from CountLZeros[\[Chi],T]. \
+LSeriesZeros[\[Chi],T,stepsize] starts the search for sign changes with points at most stepsize apart.";
+CountLZeros::usage="CountLZeros[\[Chi],T] returns the number of zeros \[Beta]+i\[Gamma] of the L-series of the character \[Chi], given in the form DC[q,i], with 0<\[Beta]<1 and \[Gamma] in T, counted with multiplicity. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
+The count is made for the primitive character that induces \[Chi], whose L-series has the same zeros in the open critical strip. \
+The table of rigorously computed zeros is used for the part of T that it covers, and the argument principle is applied numerically (and without proof) to the rest of T. \
+The count may be off by 1 for each endpoint of T that is very close to the height of a zero: the computation cannot be trusted there, and in any case there are different conventions for counting a zero whose height is an endpoint.";
+NTchi::usage="NTchi[\[Chi],Interval[{a,b}]] is kept for compatibility with earlier versions, and returns CountLZeros[\[Chi],Interval[{a,b}]].";
 
-LSeriesZeroHeights::"LSeriesZeroHeights[chi] returns {maxheight, listofzeros}. The zeros were computed with gp/pari, and rigorously confirmed with Arb, and\
-are extracted from a table as needed."
+LSeriesZeroHeights::usage="LSeriesZeroHeights[\[Chi]] returns {maxheight, zeros}, where zeros is the list of the heights of all of the zeros of the L-series of the character \[Chi], given in the form DC[q,i], whose height is between -maxheight and maxheight. \
+The zeros are those of the primitive character that induces \[Chi]. They were computed with gp/pari, and rigorously confirmed with Arb to be correct to within 2*10^-12, and are extracted from a table as needed. \
+Returns {0,{}} if the conductor of \[Chi] is more than 933.";
 
-CharacterData::"CharacterData is an association storing data for many primitive characters. It is loaded when needed."
+CharacterData::usage="CharacterData is an association storing data, including zeros of the L-series, for the primitive characters with conductor at most 933. Only one character from each pair of conjugate characters is a key. It is loaded from the file dataset.mx when needed.";
 
 
 Begin["`Private`"]
@@ -129,7 +137,7 @@ DC[q_Integer?Positive,m_Integer][n_Integer] :=
 						mList=gList/.{p_Integer,e_,g_}:>MultiplicativeOrder[g,p^e,{bm}];
 						philist=factorlist/.{p_Integer,e_}:>(p-1) p^(e-1);
 						bList=gList/. {p_Integer,e_,g_}:>MultiplicativeOrder[g,p^e,{bn}];
-						Exp[2\[Pi] I Mod[(mList.(bList/philist)),1]]
+						Exp[2\[Pi] I Mod[(mList . (bList/philist)),1]]
 					]
 			]];
 			
@@ -184,7 +192,7 @@ ConreyIndexToMathematicaIndex[\[Chi]_DC?CharacterQ]:=ConreyIndexToMathematicaInd
         onGens=\[Chi][gens];
         While[onGens != Map[DirichletCharacter[q,j,#]&,gens],j++];
         List[q,j]];
-(*SAD: ConreyIndexToMathematicaIndex is not aware of the structure in Mathematica's notation.*)
+(*SAD: ConreyIndexToMathematicaIndex is not aware of the structure in Mathematica's notation. Neither am I.*)
 
 ConreyIndexFromMathematicaIndex[q_Integer,j_Integer]:=
 	(ConreyIndexFromMathematicaIndex[q,j]=
@@ -193,7 +201,7 @@ ConreyIndexFromMathematicaIndex[q_Integer,j_Integer]:=
               m=Select[CharacterIndices[q],DC[q,#][gens]==onGens&,1];
               DC[q,First[m]]] 
               )/; 0<j<=EulerPhi[q];
-(*SAD: ConreyIndexFromMathematicaIndex is not aware of the structure in Mathematica's notation.*)
+(*SAD: ConreyIndexFromMathematicaIndex is not aware of the structure in Mathematica's notation. Nobody knows Mathematica's notation.*)
 
 
 (* ::Subsection::Closed:: *)
@@ -399,13 +407,13 @@ Times[DC[Q,Mod[ConreyIndex[LiftCharacter[DC[q1,m1],Q]]*ConreyIndex[LiftCharacter
 
 (* ::Subsection:: *)
 (*Zeros of L-Series:*)
-(*DirichletL, LSeriesXi, LSeriesZeros, NTchi, CharacterData, LSeriesZeroHeights*)
+(*DirichletL, LSeriesXi, CharacterData, LSeriesZeroHeights, CountLZeros, NTchi, LSeriesZeros*)
 
 
 DC/:DirichletL[\[Chi]_DC?CharacterQ,s_]:=Module[{q,m},{q,m}=ConreyIndexToMathematicaIndex[\[Chi]];DirichletL[q,m,s]];
 
 
-(* See http://arxiv.org/pdf/1102.2680v1.pdf for details and symmetries of Xi *)
+(* See http://arxiv.org/pdf/1102.2680v1.pdf for details and symmetries of Xi. *)
 LSeriesXi[\[Chi]_DC?CharacterQ,t_]:=
 	Module[
 		{s=1/2+t I,b=Boole[OddQ[\[Chi]]],q,m},
@@ -414,28 +422,10 @@ LSeriesXi[\[Chi]_DC?CharacterQ,t_]:=
 		(\[Pi]/q)^(-(s+b)/2) Gamma[(s+b)/2]DirichletL[q,m,s]];
 
 
-NTchi[chi_,i_Interval]:=Module[{a=(1-chi[-1])/2,q=CharacterModulus[chi],conjchi,estimateT=0,estimatet=0,T,t},
-{t,T}={Min[i],Max[i]};
-If[t<0,conjchi=ConjugateCharacter[chi]];
-Which[
-T>0,
-	estimateT=1/\[Pi] Im[LogGamma[1/4+a/2+I T/2]]+T/(2\[Pi]) Log[q/\[Pi]]+1/\[Pi] Im[NIntegrate[D[DirichletL[chi,s],s]/DirichletL[chi,s],{s,1/2,3}]]+1/\[Pi] Im[NIntegrate[D[DirichletL[chi,s],s]/DirichletL[chi,s],{s,3+I T,1/2+I T}]],
-T<0,
-	estimateT=1/\[Pi] Im[LogGamma[1/4+a/2+I (-T)/2]]+-T/(2\[Pi]) Log[q/\[Pi]]+1/\[Pi] Im[NIntegrate[D[DirichletL[conjchi,s],s]/DirichletL[conjchi,s],{s,1/2,3}]]+1/\[Pi] Im[NIntegrate[D[DirichletL[conjchi,s],s]/DirichletL[conjchi,s],{s,3-I T,1/2-I T}]],
-T==0,
-	estimateT=0];
-Which[
-t>0,
-	estimatet=1/\[Pi] Im[LogGamma[1/4+a/2+I t/2]]+t/(2\[Pi]) Log[q/\[Pi]]+1/\[Pi] Im[NIntegrate[D[DirichletL[chi,s],s]/DirichletL[chi,s],{s,1/2,3}]]+1/\[Pi] Im[NIntegrate[D[DirichletL[chi,s],s]/DirichletL[chi,s],{s,3+I t,1/2+I t}]],
-t<0,
-	estimatet=1/\[Pi] Im[LogGamma[1/4+a/2+I (-t)/2]]+-t/(2\[Pi]) Log[q/\[Pi]]+1/\[Pi] Im[NIntegrate[D[DirichletL[conjchi,s],s]/DirichletL[conjchi,s],{s,1/2,3}]]+1/\[Pi] Im[NIntegrate[D[DirichletL[conjchi,s],s]/DirichletL[conjchi,s],{s,3-I t,1/2-I t}]],
-t==0,
-	estimatet=0];
+$ZeroDataFile = FileNameJoin[{$UserBaseDirectory,"ApplicationData","DirichletCharacters","dataset.mx"}];
+$ZeroDataMaxModulus = 933;
 
-Round[estimateT]-If[t>0,1,-1]Round[estimatet]]
-
-
-CharacterData := CharacterData = Normal[Import[FileNameJoin[{$UserBaseDirectory,"ApplicationData","DirichletCharacters","dataset.mx"}]]];
+CharacterData := CharacterData = Normal[Import[$ZeroDataFile]];
 
 
 LSeriesZeroHeights[chi_DC]:=LSeriesZeroHeights[chi]=
@@ -461,46 +451,188 @@ LSeriesZeroHeights[chi_DC]:=LSeriesZeroHeights[chi]=
 	];
 
 
-LSeriesZeros[\[Chi]_,int_Interval,stepsize_]:=Module[
-	{Bisection,F,start,end,sols,q,m,b,root,zeros},
-(* Assumes that all zeros are on the Re[s]=1/2 line, and checks for potential 
-zeros every stepsize inside int, using Bisection if there is a sign change. 
-Uses Xi, which is real on the real axis, to avoid checking both Real and Imaginary parts. *)
+(* ::Subsubsection:: *)
+(*CountLZeros*)
 
-Bisection[lower_,upper_]:=Bisection[lower,Sign[F[lower]],upper,Sign[F[upper]]];
-Bisection[lower_,Flower_,upper_,Fupper_]:=
-	Module[{mid,Fmid},
-		mid=(lower+upper)/2;
-		Fmid=Sign[F[mid]];
-		Which[mid==lower||mid==upper,mid,
-		Flower Fupper>0,Infinity,
-		Flower Fmid<0,Bisection[lower,Flower,mid,Fmid],
-		Fmid Fupper<0,Bisection[mid,Fmid,upper,Fupper]]];
 
-	{q,m}=ConreyIndexToMathematicaIndex[\[Chi]];
-	b=Boole[OddQ[\[Chi]]];
-	F[t_]:=Re[(\[Pi]/q)^(-(1/2+t I+b)/2) * Gamma[(1/2+t I+b)/2] * DirichletL[q,m,1/2+t I]];
+(* ::Text:: *)
+(*Let \[Chi] be primitive with modulus q, let a be 0 or 1 according to whether \[Chi] is even or odd, and let \[CapitalLambda](s)=(q/\[Pi])^((s+a)/2) \[CapitalGamma]((s+a)/2) L(s,\[Chi]) (times s(s-1) if q=1). The functional equation takes \[CapitalLambda](s,\[Chi]) to a multiple of the conjugate of \[CapitalLambda](1-Conjugate[s],\[Chi]), and so the number of zeros with height in the open interval (t1,t2) is F(t2)-F(t1), where \[Pi] F(t) is the argument of \[CapitalLambda](1/2+i t), defined by continuous variation along the segment from 2+i t to 1/2+i t, starting from the principal value of the logarithm at 2+i t. The gamma factor is handled by LogGamma, and Re[L(2+i t,\[Chi])]>0.*)
 
-	start=Min[int];
-	end=Max[int];
 
-	zeros=Reap[
-			Do[
-				root=Bisection[a,a+stepsize];
-				If[root<=end,Sow[root]],
-			{a,start,end+stepsize,stepsize}]];
-	If[Length[Last[zeros]]>=1,Last[Last[zeros]],{}]
-	];
+CountLZeros::char = LSeriesZeros::char = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
+CountLZeros::intv = LSeriesZeros::intv = "`1` is not a bounded interval of heights. The heights should be given in the form Interval[{a1,b1},{a2,b2},...] with every endpoint a finite real number.";
+CountLZeros::nodata = "The table of zeros was not found at `1`. All zeros will be counted numerically.";
+CountLZeros::acc = "The numerical count of the zeros for `1` with height between `2` and `3` came to `4`, which is not close to an integer. An endpoint is probably very close to the height of a zero, and the number returned may be off by one.";
 
-(*SAD: LSeriesZeros does not take advantage of symmetry of real characters.*)
-(*SAD: LSeriesZeros does not take advantage of a table.*)
+
+(* The variation of the argument of L(s,\[Chi]) along the segment from 2+i t to 1/2+i t, starting from the principal
+argument at 2+i t. This is Im of the integral of L'/L along that segment, but L' is far slower than L in Mathematica,
+so the argument is followed directly: a step is bisected until the argument changes by at most \[Pi]/6 across it.
+Returns {argument, suspect}, with suspect True if L vanishes at a sample point or the bisection does not settle. *)
+argLOnCriticalLine[{q_Integer,j_Integer},t_Real]:=
+	Module[
+		{f,sigmas,values,step,suspect=False,total},
+		f[sigma_]:=DirichletL[q,j,sigma+I t];
+		sigmas=Reverse[0.5+1.5*(Range[0,12]/12.)^2]; (* from 2 down to 1/2, finer near 1/2 *)
+		values=Map[f,sigmas];
+		step[s1_,v1_,s2_,v2_,depth_]:=
+			Which[
+				v1==0||v2==0, suspect=True; 0.,
+				Abs[Arg[v2/v1]]<=\[Pi]/6, Arg[v2/v1],
+				depth>=40, suspect=True; Arg[v2/v1],
+				True,
+					With[{sm=(s1+s2)/2},
+						With[{vm=f[sm]},
+							step[s1,v1,sm,vm,depth+1]+step[sm,vm,s2,v2,depth+1]]]];
+		total=Arg[First[values]]+
+			Total[MapThread[step[#1,#2,#3,#4,0]&,{Most[sigmas],Most[values],Rest[sigmas],Rest[values]}]];
+		{total,suspect}];
+
+
+(* The function F(t) described above, for a primitive character. Returns {F(t), suspect}.
+The zeta function has no zeros with height below 14, and for it F(t)=0 for |t|<14; this sidesteps the pole at s=1. *)
+completedLArgument[prim_DC,t_Real]:=completedLArgument[prim,t]=
+	Module[
+		{q=CharacterModulus[prim],a,argL,suspect},
+		If[q==1&&Abs[t]<14,
+			{0.,False},
+			a=Boole[OddQ[prim]];
+			{argL,suspect}=argLOnCriticalLine[ConreyIndexToMathematicaIndex[prim],t];
+			{(Im[LogGamma[(1/2+a+I t)/2]]+t/2*Log[q/\[Pi]]+If[q==1,\[Pi]*Sign[t],0]+argL)/\[Pi],suspect}]];
+
+
+(* The number of zeros of L(s,prim) with height strictly between t1 and t2, by the argument principle. *)
+numericalZeroCount[prim_DC,t1_Real,t2_Real]:=
+	If[t1>=t2,
+		0,
+		Module[
+			{F1,F2,suspect1,suspect2,count},
+			{F1,suspect1}=completedLArgument[prim,t1];
+			{F2,suspect2}=completedLArgument[prim,t2];
+			count=Round[F2-F1];
+			If[suspect1||suspect2||Abs[F2-F1-count]>0.1,
+				Message[CountLZeros::acc,prim,t1,t2,F2-F1]];
+			count]];
+
+
+(* Returns {H, zeros}, where zeros contains the height of every zero of L(s,prim) whose height is at most H in absolute value.
+Returns {0,{}} if nothing is tabulated for prim, or if the table is not installed. *)
+tabulatedZeros[prim_DC]:=
+	Which[
+		CharacterModulus[prim]>$ZeroDataMaxModulus,
+			{0,{}},
+		Not[FileExistsQ[$ZeroDataFile]],
+			If[Not[TrueQ[$ZeroDataWarned]],$ZeroDataWarned=True;Message[CountLZeros::nodata,$ZeroDataFile]];
+			{0,{}},
+		True,
+			LSeriesZeroHeights[prim]];
+
+
+(* The number of zeros with height in the closed interval [a,b]: the table for heights in [-H,H], numerics outside. *)
+countZerosOnSegment[prim_DC,H_,zeros_List,{a_Real,b_Real}]:=
+	If[H==0,
+		numericalZeroCount[prim,a,b],
+		Count[zeros,z_/;Max[a,-H]<=z<=Min[b,H]]
+			+If[a<-H,numericalZeroCount[prim,a,Min[b,-H]],0]
+			+If[b>H,numericalZeroCount[prim,Max[a,H],b],0]];
+
+
+heightIntervalQ[T_]:=MatchQ[T,_Interval]&&MatchQ[N[List@@T],{{_Real,_Real}...}];
+
+
+CountLZeros[\[Chi]_DC?CharacterQ,T_Interval?heightIntervalQ]:=
+	Module[
+		{prim=InducingCharacter[\[Chi]],H,zeros},
+		{H,zeros}=tabulatedZeros[prim];
+		Total[Map[countZerosOnSegment[prim,H,zeros,#]&,N[List@@T]]]];
+
+(* Anything else is a mistake: say what is wrong, and return unevaluated. *)
+CountLZeros[args___]:=Null/;(countLZerosComplaint[args];False);
+
+countLZerosComplaint[\[Chi]_,T_]:=zeroArgumentsComplaint[CountLZeros,\[Chi],T];
+countLZerosComplaint[args___]:=ArgumentCountQ[CountLZeros,Length[{args}],2,2];
+
+(* Used by CountLZeros and by LSeriesZeros. Returns True if both arguments are fine, and otherwise issues a message and returns False. *)
+zeroArgumentsComplaint[f_Symbol,\[Chi]_,T_]:=
+	Which[
+		Not[TrueQ[CharacterQ[\[Chi]]]], Message[MessageName[f,"char"],\[Chi]]; False,
+		Not[heightIntervalQ[T]], Message[MessageName[f,"intv"],T]; False,
+		True, True];
+
+
+(* ::Subsubsection:: *)
+(*NTchi*)
+
+
+NTchi[\[Chi]_,T_Interval]:=CountLZeros[\[Chi],T];
+
+
+(* ::Subsubsection:: *)
+(*LSeriesZeros*)
+
+
+LSeriesZeros::step = "`1` is not a positive step size.";
+LSeriesZeros::missing = "Found `1` sign changes, but there are `2` zeros for `3` with height between `4` and `5`. The zeros returned for that range are not reliable: zeros may be missing, or may be multiple or very close together.";
+
+
+(* The heights, strictly between t1 and t2, of the zeros of L(s,prim) on the critical line, by sign changes.
+With \[CurlyTheta](t) the argument of the gamma factor, Exp[I \[CurlyTheta](t)] L(1/2+i t) is a real function of t times a constant of modulus 1,
+and completedLArgument gives the argument of that constant. The grid is refined until there are as many sign changes
+as there are zeros, and then each zero is located by Brent's method. *)
+searchForZeros[prim_DC,t1_Real,t2_Real,stepsize_]:=
+	Module[
+		{count=numericalZeroCount[prim,t1,t2],q,j,a,phase,Z,x,ts,vals,mids,changes,halvings=0},
+		If[count==0,
+			{},
+			{q,j}=ConreyIndexToMathematicaIndex[prim];
+			a=Boole[OddQ[prim]];
+			phase=\[Pi]*First[completedLArgument[prim,t1]];
+			Z[t_?NumericQ]:=Re[Exp[I*(Im[LogGamma[(1/2+a+I t)/2]]+t/2*Log[q/\[Pi]]-phase)]*DirichletL[q,j,1/2+I t]];
+			changes[]:=Flatten[Position[Most[vals]*Rest[vals],_?Negative]];
+			ts=Subdivide[t1,t2,Ceiling[(t2-t1)/Min[stepsize/.Automatic->Infinity,(t2-t1)/(4*count)]]];
+			vals=Map[Z,ts];
+			While[Length[changes[]]<count&&halvings<8,
+				mids=MovingAverage[ts,2];
+				ts=Riffle[ts,mids];
+				vals=Riffle[vals,Map[Z,mids]];
+				halvings++];
+			If[Length[changes[]]!=count,
+				Message[LSeriesZeros::missing,Length[changes[]],count,prim,t1,t2]];
+			Table[
+				x/.FindRoot[Z[x],{x,ts[[k]],ts[[k+1]]},Method->"Brent",AccuracyGoal->10,PrecisionGoal->10],
+				{k,changes[]}]]];
+
+
+(* The zeros with height in the closed interval [a,b]: the table for heights in [-H,H], a search outside. *)
+zerosOnSegment[prim_DC,H_,zeros_List,{a_Real,b_Real},stepsize_]:=
+	If[H==0,
+		searchForZeros[prim,a,b,stepsize],
+		Join[
+			If[a<-H,searchForZeros[prim,a,Min[b,-H],stepsize],{}],
+			Sort[N[Select[zeros,Max[a,-H]<=#<=Min[b,H]&]]],
+			If[b>H,searchForZeros[prim,Max[a,H],b,stepsize],{}]]];
+
+
+LSeriesZeros[\[Chi]_DC?CharacterQ,T_Interval?heightIntervalQ,stepsize:(Automatic|_?Positive):Automatic]:=
+	Module[
+		{prim=InducingCharacter[\[Chi]],H,zeros},
+		{H,zeros}=tabulatedZeros[prim];
+		Join@@Map[zerosOnSegment[prim,H,zeros,#,N[stepsize]]&,N[List@@T]]];
+
+(* Anything else is a mistake: say what is wrong, and return unevaluated. *)
+LSeriesZeros[args___]:=Null/;(lSeriesZerosComplaint[args];False);
+
+lSeriesZerosComplaint[\[Chi]_,T_]:=zeroArgumentsComplaint[LSeriesZeros,\[Chi],T];
+lSeriesZerosComplaint[\[Chi]_,T_,stepsize_]:=
+	If[zeroArgumentsComplaint[LSeriesZeros,\[Chi],T],
+		Message[LSeriesZeros::step,stepsize]];
+lSeriesZerosComplaint[args___]:=ArgumentCountQ[LSeriesZeros,Length[{args}],2,3];
+
+(*SAD: LSeriesZeros does not take advantage of symmetry of real characters when it searches.*)
 (*SAD: LSeriesZeros does not go to arbitrary precision.*)
-(*SAD: LSeriesZeros does not check for missing zeros.*)
-(*SAD: LSeriesZeros does not use Compile for the Xi function.*)
-(*SAD: LSeriesZeros uses bisection, which isn't brainiac territory.*)
-(*SAD: LSeriesZeros does not scale "stepsize" to be smart about when there are more zeros, like at great height or conductor.*)
-(*SAD: LSeriesZeros assumes GRH, and even so may miss zeros.*)
-(*SAD: LSeriesZeros does not generate an error message to the effect that zeros are not too precise, and some may be missing.*)
+(*SAD: LSeriesZeros does not use Compile for the function whose sign changes it looks for.*)
+(*SAD: LSeriesZeros only finds zeros on the critical line. A zero off the line, or a multiple zero, results in a warning.*)
+(*SAD: LSeriesZeros refines the whole grid when a sign change is missing, rather than only where it is missing.*)
 
 
 (* ::Subsection::Closed:: *)
