@@ -15,6 +15,7 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 ## New in Version 2
 - `CountLZeros[chi, T]` counts the zeros of the L-series of `chi` in the critical strip whose height is in `T`, where `T` is an `Interval` (possibly with several pieces). It moves to the inducing character, uses the table of zeros where the table applies, and uses the argument principle numerically elsewhere.
 - `LSeriesZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
+- `CountLZerosBound[chi, T]` gives proved lower and upper bounds for the number of zeros with height in `T`: exact where the table of zeros applies, and from an explicit theorem elsewhere.
 - `NTchi` assumed that the character is primitive. It is kept for compatibility, and now calls `CountLZeros`.
 - `CountLZeros` and `LSeriesZeros` test their inputs, and give a message when the input does not make sense.
 - Unit tests for `CountLZeros` and `LSeriesZeros`, with expected values from the LMFDB.
@@ -66,6 +67,7 @@ Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After l
 - `DirichletL[chi, s]` is the value of the L-series of `chi` at `s`.
 - `LSeriesXi[chi, t]` is a symmetrized form of the L-series.
 - `CountLZeros[chi, T]` is the number of zeros whose height is in the `Interval` `T`.
+- `CountLZerosBound[chi, T]` is an `Interval` containing the number of zeros whose height is in `T`, using only the table of zeros and a theorem.
 - `LSeriesZeros[chi, T]` lists the heights in `T` of the zeros.
 - `LSeriesZeroHeights[chi]` returns the rigorously computed zeros from the table.
 - `CharacterData` is the table itself. It is loaded when needed.

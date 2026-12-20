@@ -71,6 +71,10 @@ CountLZeros::usage="CountLZeros[\[Chi],T] returns the number of zeros \[Beta]+i\
 The count is made for the primitive character that induces \[Chi], whose L-series has the same zeros in the open critical strip. \
 The table of rigorously computed zeros is used for the part of T that it covers, and the argument principle is applied numerically (and without proof) to the rest of T. \
 The count may be off by 1 for each endpoint of T that is very close to the height of a zero: the computation cannot be trusted there, and in any case there are different conventions for counting a zero whose height is an endpoint.";
+CountLZerosBound::usage="CountLZerosBound[\[Chi],T] returns Interval[{m,M}], where m and M are the least and greatest integers that the number of zeros of the L-series of the character \[Chi], given in the form DC[q,i], with height in T could be. Unlike CountLZeros, it uses only what has been proved. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
+The zeros in the part of T that is covered by the table of rigorously computed zeros are counted exactly, so that m=M if the table covers T. \
+The rest of T is handled by a theorem of the form |N([U,V],\[Chi]) - main term| <= L/(2 log L) + 1.79 L/\!\(\*SuperscriptBox[\(log\), \(2\)]\)L, where L = log(q \!\(\*SqrtBox[\((1 + |U|) (1 + |V|)\)]\)) and q is the conductor of \[Chi]. \
+The bounds also use that the count is a nonnegative integer, that it is even if \[Chi] is real and T is symmetric about 0, and that the Riemann zeta function has no zeros with height between -14 and 14.";
 NTchi::usage="NTchi[\[Chi],Interval[{a,b}]] is kept for compatibility with earlier versions, and returns CountLZeros[\[Chi],Interval[{a,b}]].";
 
 LSeriesZeroHeights::usage="LSeriesZeroHeights[\[Chi]] returns {maxheight, zeros}, where zeros is the list of the heights of all of the zeros of the L-series of the character \[Chi], given in the form DC[q,i], whose height is between -maxheight and maxheight. \
@@ -268,10 +272,47 @@ InducedModuli[\[Chi]_DC?CharacterQ]:=Select[Divisors[CharacterModulus[\[Chi]]],I
 
 Conductor[\[Chi]_DC?CharacterQ]:=First[Select[Divisors[CharacterModulus[\[Chi]]],InducedModulusQ[\[Chi],#]&,1]];
 
-InducingCharacter[chi_]:=
+(* The inducing character is found one prime power at a time, as characters factor over the prime powers dividing the modulus.
+For an odd prime p with primitive root g and m=g^a modulo p^e, the character DC[p^e,m] takes g^b to Exp[2\[Pi] I a b/EulerPhi[p^e]]. 
+If p^k is the power of p dividing a (and m is not 1), then this depends only on b modulo EulerPhi[p^(e-k)], so the conductor is p^(e-k),
+and the inducing character has index g^(a/p^k). 
+For p=2 and e>=3, with m=\[PlusMinus]5^a modulo 2^e, the same holds with 5 in place of g: if a is not 0 the conductor is 2^(e-k) and the index is \[PlusMinus]5^(a/2^k).
+If a is 0, then the character is trivial (m=1) or is the character modulo 4 (m=-1).
+Returns {conductor, index} for the factor of the character at p^e. *)
+inducingPrimePower[{2,e_Integer},m_Integer]:=
 	Module[
-		{qstar=Conductor[chi],q=CharacterModulus[chi]},
-		First[Select[PrimitiveCharacters[qstar],#*DC[q,1]==chi&,1]]];
+		{sign=If[Mod[m,4]==1||e==1,1,-1],r,a,k},
+		r=Mod[sign*m,2^e];
+		If[r==1,
+			If[sign==1,{1,1},{4,3}],
+			a=MultiplicativeOrder[5,2^e,{r}];
+			k=IntegerExponent[a,2];
+			{2^(e-k),Mod[sign*PowerMod[5,a/2^k,2^(e-k)],2^(e-k)]}]];
+
+inducingPrimePower[{p_Integer,e_Integer},m_Integer]:=
+	Module[
+		{r=Mod[m,p^e],g,a,k},
+		If[r==1,
+			{1,1},
+			g=PrimitiveRoot[p^2,1];
+			a=MultiplicativeOrder[g,p^e,{r}];
+			k=IntegerExponent[a,p];
+			{p^(e-k),PowerMod[g,a/p^k,p^(e-k)]}]];
+
+InducingCharacter::char = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
+
+InducingCharacter[\[Chi]_DC?CharacterQ]:=
+	Module[
+		{q=CharacterModulus[\[Chi]],m=ConreyIndex[\[Chi]],parts},
+		parts=DeleteCases[Map[inducingPrimePower[#,m]&,If[q==1,{},FactorInteger[q]]],{1,_}];
+		If[parts==={},
+			DC[1,1],
+			DC[Times@@Map[First,parts],ChineseRemainder[Map[Last,parts],Map[First,parts]]]]];
+
+InducingCharacter[args___]:=Null/;(inducingCharacterComplaint[args];False);
+
+inducingCharacterComplaint[\[Chi]_]:=Message[InducingCharacter::char,\[Chi]];
+inducingCharacterComplaint[args___]:=ArgumentCountQ[InducingCharacter,Length[{args}],1,1];
 
 
 (* ::Subsection::Closed:: *)
@@ -407,7 +448,7 @@ Times[DC[Q,Mod[ConreyIndex[LiftCharacter[DC[q1,m1],Q]]*ConreyIndex[LiftCharacter
 
 (* ::Subsection:: *)
 (*Zeros of L-Series:*)
-(*DirichletL, LSeriesXi, CharacterData, LSeriesZeroHeights, CountLZeros, NTchi, LSeriesZeros*)
+(*DirichletL, LSeriesXi, CharacterData, LSeriesZeroHeights, CountLZeros, NTchi, CountLZerosBound, LSeriesZeros*)
 
 
 DC/:DirichletL[\[Chi]_DC?CharacterQ,s_]:=Module[{q,m},{q,m}=ConreyIndexToMathematicaIndex[\[Chi]];DirichletL[q,m,s]];
@@ -459,8 +500,8 @@ LSeriesZeroHeights[chi_DC]:=LSeriesZeroHeights[chi]=
 (*Let \[Chi] be primitive with modulus q, let a be 0 or 1 according to whether \[Chi] is even or odd, and let \[CapitalLambda](s)=(q/\[Pi])^((s+a)/2) \[CapitalGamma]((s+a)/2) L(s,\[Chi]) (times s(s-1) if q=1). The functional equation takes \[CapitalLambda](s,\[Chi]) to a multiple of the conjugate of \[CapitalLambda](1-Conjugate[s],\[Chi]), and so the number of zeros with height in the open interval (t1,t2) is F(t2)-F(t1), where \[Pi] F(t) is the argument of \[CapitalLambda](1/2+i t), defined by continuous variation along the segment from 2+i t to 1/2+i t, starting from the principal value of the logarithm at 2+i t. The gamma factor is handled by LogGamma, and Re[L(2+i t,\[Chi])]>0.*)
 
 
-CountLZeros::char = LSeriesZeros::char = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
-CountLZeros::intv = LSeriesZeros::intv = "`1` is not a bounded interval of heights. The heights should be given in the form Interval[{a1,b1},{a2,b2},...] with every endpoint a finite real number.";
+CountLZeros::char = LSeriesZeros::char = CountLZerosBound::char = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
+CountLZeros::intv = LSeriesZeros::intv = CountLZerosBound::intv = "`1` is not a bounded interval of heights. The heights should be given in the form Interval[{a1,b1},{a2,b2},...] with every endpoint a finite real number.";
 CountLZeros::nodata = "The table of zeros was not found at `1`. All zeros will be counted numerically.";
 CountLZeros::acc = "The numerical count of the zeros for `1` with height between `2` and `3` came to `4`, which is not close to an integer. An endpoint is probably very close to the height of a zero, and the number returned may be off by one.";
 
@@ -565,6 +606,68 @@ zeroArgumentsComplaint[f_Symbol,\[Chi]_,T_]:=
 
 
 NTchi[\[Chi]_,T_Interval]:=CountLZeros[\[Chi],T];
+
+
+(* ::Subsubsection:: *)
+(*CountLZerosBound*)
+
+
+(* ::Text:: *)
+(*For primitive \[Chi] with modulus q and parity a, and real U<=V (with |U|,|V|>=2 if q=1), the number N([U,V],\[Chi]) of zeros with height in [U,V] satisfies*)
+(*|N([U,V],\[Chi]) - M*(q;U,V,a)| <= L/(2 log L) + 1.79 L/log^2 L,*)
+(*where L = log(q Sqrt[(1+|U|)(1+|V|)]), and M*(q;U,V,a) is 1/(2\[Pi]) times the integral from U to V of F(t) = log(q/\[Pi]) + Re \[Psi](1/4+a/2+i t/2).*)
+
+
+(* The main term M*(q;U,V,a). The integral of Re \[Psi](1/4+a/2+i t/2) is 2 Im LogGamma[1/4+a/2+i t/2]. *)
+zeroCountMainTerm[q_,a_,{U_,V_}]:=
+	(V-U)/(2\[Pi])*Log[q/\[Pi]]+(Im[LogGamma[1/4+a/2+I V/2]]-Im[LogGamma[1/4+a/2+I U/2]])/\[Pi];
+
+zeroCountErrorTerm[q_,{U_,V_}]:=
+	With[{L=Log[q*Sqrt[(1+Abs[U])*(1+Abs[V])]]},
+		L/(2*Log[L])+1.79*L/Log[L]^2];
+
+(* {m,M}: the least and greatest integers allowed by the theorem for the number of zeros with height in [U,V]. 
+The 10^-9 guards against the rounding of machine arithmetic excluding an integer that the theorem allows. *)
+zeroCountTheoremBound[q_,a_,{U_Real,V_Real}]:=
+	With[{main=zeroCountMainTerm[q,a,{U,V}],error=zeroCountErrorTerm[q,{U,V}]},
+		{Max[0,Ceiling[main-error-10^-9]],Floor[main+error+10^-9]}];
+
+(* The theorem needs |U|,|V|>=2 if q=1. The Riemann zeta function has no zeros with height between -14 and 14, 
+so an endpoint there can be moved to -14 or 14 without changing the count. *)
+zeroCountTheoremBound[1,a_,{U_Real,V_Real}]/;Abs[U]<14||Abs[V]<14:=
+	With[{u=If[Abs[U]<14,14.,U],v=If[Abs[V]<14,-14.,V]},
+		If[u<=v,zeroCountTheoremBound[1,a,{u,v}],{0,0}]];
+
+(* {m,M} for the closed interval [U,V]: an exact count from the table for heights in [-H,H], and the theorem outside. *)
+zeroCountBoundOnSegment[q_,a_,H_,zeros_List,{U_Real,V_Real}]:=
+	If[H==0,
+		zeroCountTheoremBound[q,a,{U,V}],
+		{1,1}*Count[zeros,z_/;Max[U,-H]<=z<=Min[V,H]]
+			+If[U<-H,zeroCountTheoremBound[q,a,{U,Min[V,-H]}],{0,0}]
+			+If[V>H,zeroCountTheoremBound[q,a,{Max[U,H],V}],{0,0}]];
+
+symmetricPiecesQ[pieces_List]:=pieces==Reverse[-Map[Reverse,pieces]];
+
+
+CountLZerosBound[\[Chi]_DC?CharacterQ,T_Interval?heightIntervalQ]:=
+	Module[
+		{prim=InducingCharacter[\[Chi]],pieces=N[List@@T],q,a,H,zeros,m,M},
+		q=CharacterModulus[prim];
+		a=Boole[OddQ[prim]];
+		{H,zeros}=tabulatedZeros[prim];
+		{m,M}=If[pieces==={},{0,0},Total[Map[zeroCountBoundOnSegment[q,a,H,zeros,#]&,pieces]]];
+		(* The zeros of a real character are symmetric about the real axis. This does not need L(1/2,\[Chi]) to be nonzero: 
+		the root number of a real primitive character is 1, so the completed L-series is symmetric about 1/2 and a zero there has even multiplicity. *)
+		If[RealCharacterQ[prim]&&symmetricPiecesQ[pieces],
+			m=2*Ceiling[m/2];
+			M=2*Floor[M/2]];
+		Interval[{m,M}]];
+
+(* Anything else is a mistake: say what is wrong, and return unevaluated. *)
+CountLZerosBound[args___]:=Null/;(countLZerosBoundComplaint[args];False);
+
+countLZerosBoundComplaint[\[Chi]_,T_]:=zeroArgumentsComplaint[CountLZerosBound,\[Chi],T];
+countLZerosBoundComplaint[args___]:=ArgumentCountQ[CountLZerosBound,Length[{args}],2,2];
 
 
 (* ::Subsubsection:: *)
