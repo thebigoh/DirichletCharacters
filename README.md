@@ -17,7 +17,9 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 - `LSeriesZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
 - `CountLZerosBound[chi, T]` gives proved lower and upper bounds for the number of zeros with height in `T`: exact where the table of zeros applies, and from an explicit theorem elsewhere.
 - `NTchi` assumed that the character is primitive. It is kept for compatibility, and now calls `CountLZeros`.
-- `CountLZeros` and `LSeriesZeros` test their inputs, and give a message when the input does not make sense.
+- `InducingCharacter`, `Conductor` and `PrimitiveCharacterQ` are much faster.
+- `DC[q,i]` with `q` and `i` not relatively prime is the zero function. It is not a character, but it can be evaluated, multiplied, raised to a positive power, conjugated and compared, and it is both even and odd. Commands that need a character give a message when they are given the zero function.
+- All commands test their inputs, and give a message when the input does not make sense.
 - Unit tests for `CountLZeros` and `LSeriesZeros`, with expected values from the LMFDB.
 
 ## Getting Started

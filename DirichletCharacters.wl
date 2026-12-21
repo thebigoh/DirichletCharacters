@@ -19,7 +19,7 @@ BeginPackage["DirichletCharacters`"]
 (*These are accessed by "?CommandName". A list of commands can be obtained by "?DirichletCharacters`*".*)
 
 
-DC::usage = "DC[q,i] represents the Dirichlet character with modulus q and index i, in Conrey's naming scheme. DC[q,i][n] evaluates the character at n. A list of commands can be obtained by \"?DirichletCharacters`*\".";
+DC::usage = "DC[q,i] represents the Dirichlet character with modulus q and index i, in Conrey's naming scheme. DC[q,i][n] evaluates the character at n. If q and i are not relatively prime, then DC[q,i] is the zero function, which is not a character: it can be evaluated, multiplied and compared, but commands that need a character give a message. A list of commands can be obtained by \"?DirichletCharacters`*\".";
 CharacterModulus::usage = "Returns the modulus of a character given in DC[modulus,index] form.";
 ConreyIndex::usage = "Returns the index of a character given in DC[modulus,index] form.";
 CharacterQ::usage = "Returns True if the input is in the form DC[modulus,index] with modulus a positive integer and index is an integer that is relatively prime to modulus, and returns False otherwise."; 
@@ -99,6 +99,51 @@ ConreyIndex[DC[q_,m_]]:=Mod[m,q,1];
 CharacterQ[\[Chi]_]:=(Head[\[Chi]]==DC)&&Length[\[Chi]]==2&&IntegerQ[First[\[Chi]]]&&Positive[First[\[Chi]]]&&IntegerQ[Last[\[Chi]]]&&GCD[First[\[Chi]],Last[\[Chi]]]==1;
 
 
+(* ::Subsubsection:: *)
+(*Checking input*)
+
+
+(* ::Text:: *)
+(*If q and m are not relatively prime, then DC[q,m] is the zero function. It is not a character, but it is a perfectly good function, and it does come up. Commands that only need a function (evaluation, multiplication, powers, equality, conjugation, Sign, EvenQ, OddQ, DirichletL) accept it. The commands that answer a yes-or-no question about characters return False for it. Every other command needs a character, and gives a message.*)
+
+
+zeroFunctionQ[DC[q_Integer?Positive,m_Integer]]:=Not[CoprimeQ[q,m]];
+zeroFunctionQ[_]:=False;
+
+$CommandsNeedingCharacter={ConreyIndexToMathematicaIndex,LMFDBLink,InducedModuli,Conductor,InducingCharacter,CharacterOrder,
+	LiftCharacter,ConjugateCharacter,LSeriesXi,LSeriesZeroHeights,CountLZeros,CountLZerosBound,LSeriesZeros};
+$CommandsNeedingModulus={Generators,CharacterIndices,CharacterGroup,PrimitiveCharacters,NumberOfPrimitiveCharacters,
+	CharacterTable,ConreyIndexFromMathematicaIndex};
+
+Scan[
+	Function[f,
+		f::zerofn="`1` is the zero function, and not a Dirichlet character.";
+		f::notchar="`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q."],
+	$CommandsNeedingCharacter];
+Scan[
+	Function[f,
+		f::modulus="`1` is not a positive integer, and so it cannot be a modulus."],
+	$CommandsNeedingModulus];
+
+(* Issues a message and returns True if \[Chi] is not a character, and returns False if it is. *)
+characterProblem[f_Symbol,\[Chi]_]:=
+	Which[
+		zeroFunctionQ[\[Chi]], Message[MessageName[f,"zerofn"],\[Chi]]; True,
+		Not[TrueQ[CharacterQ[\[Chi]]]], Message[MessageName[f,"notchar"],\[Chi]]; True,
+		True, False];
+
+(* These are called when no definition of f applies to args, to say what is wrong with the first argument or with the number of arguments. *)
+complainAboutCharacter[f_Symbol,args_List,nmin_,nmax_]:=
+	If[nmin<=Length[args]<=nmax,
+		characterProblem[f,First[args]],
+		ArgumentCountQ[f,Length[args],nmin,nmax]];
+
+complainAboutModulus[f_Symbol,args_List,nmin_,nmax_]:=
+	If[nmin<=Length[args]<=nmax,
+		If[Not[TrueQ[IntegerQ[First[args]]&&First[args]>0]],Message[MessageName[f,"modulus"],First[args]]],
+		ArgumentCountQ[f,Length[args],nmin,nmax]];
+
+
 DC[q_Integer?Positive,m_Integer][n_Integer] :=
 		Module[
 			{bm=Mod[m,q,-1],bn=Mod[n,q,-1]},
@@ -174,20 +219,32 @@ Generators[q_Integer?Positive]:=
 	Union[gens]];
 
 
-CharacterIndices[q_Integer]:=CharacterIndices[q]=Select[Range[q],GCD[#,q]===1&];
+CharacterIndices[q_Integer?Positive]:=CharacterIndices[q]=Select[Range[q],GCD[#,q]===1&];
 
-CharacterGroup[q_Integer]:=Map[DC[q,#]&,CharacterIndices[q]];
+CharacterGroup[q_Integer?Positive]:=Map[DC[q,#]&,CharacterIndices[q]];
 
+
+IdentifyCharacter::none = "No Dirichlet character with modulus `1` takes the values `2` at 1, 2, ..., `1`.";
+IdentifyCharacter::list = "`1` is not a list of values.";
+
+(* A list containing the index of the character with the given values, or the empty list if there is no such character. *)
+identifyIndex[ListOfValues_List]:=
+  Module[
+    {q=Length[ListOfValues],vals=Simplify[ListOfValues],Rq},
+    Rq=Range[q];
+    If[q==0,{},Select[CharacterIndices[q],(vals==DC[q,#][Rq])&,1]]];
 
 IdentifyCharacter[ListOfValues_List]:=
-  Module[
-    {q=Length[ListOfValues],vals=Simplify[ListOfValues],Rq,ind},
-    Rq=Range[q];
-    ind=First[Select[CharacterIndices[q],(vals==DC[q,#][Rq])&,1]];
-    DC[q,ind]];
+  With[{ind=identifyIndex[ListOfValues]},
+    DC[Length[ListOfValues],First[ind]]/;ind=!={}];
+
+IdentifyCharacter[args___]:=Null/;(identifyCharacterComplaint[args];False);
+
+identifyCharacterComplaint[ListOfValues_List]:=Message[IdentifyCharacter::none,Length[ListOfValues],ListOfValues];
+identifyCharacterComplaint[x_]:=Message[IdentifyCharacter::list,x];
+identifyCharacterComplaint[args___]:=ArgumentCountQ[IdentifyCharacter,Length[{args}],1,1];
 (*SAD: IdentifyCharacter needs a full period of values.*)
 (*SAD: IdentifyCharacter does not take advantage of generators.*)
-(*SAD: IdentifyCharacter will not function intelligently if ListOfValues does not correspond to a character.*)
 
 
 ConreyIndexToMathematicaIndex[\[Chi]_DC?CharacterQ]:=ConreyIndexToMathematicaIndex[\[Chi]]=
@@ -198,7 +255,12 @@ ConreyIndexToMathematicaIndex[\[Chi]_DC?CharacterQ]:=ConreyIndexToMathematicaInd
         List[q,j]];
 (*SAD: ConreyIndexToMathematicaIndex is not aware of the structure in Mathematica's notation. Neither am I.*)
 
-ConreyIndexFromMathematicaIndex[q_Integer,j_Integer]:=
+ConreyIndexFromMathematicaIndex::index = "`2` is not an integer between 1 and EulerPhi[`1`], and so it is not the index of a character with modulus `1` in Mathematica's numbering.";
+
+ConreyIndexFromMathematicaIndex[q_Integer?Positive,j_]:=
+	Null/;(Not[TrueQ[IntegerQ[j]&&0<j<=EulerPhi[q]]]&&(Message[ConreyIndexFromMathematicaIndex::index,q,j];False));
+
+ConreyIndexFromMathematicaIndex[q_Integer?Positive,j_Integer]:=
 	(ConreyIndexFromMathematicaIndex[q,j]=
 			Module[{onGens,m=1,gens=Generators[q]},
               onGens=Map[DirichletCharacter[q,j,#]&,gens];
@@ -232,14 +294,22 @@ LMFDBLink[\[Chi]_DC?CharacterQ]:=
 
 
 TrivialCharacterQ[\[Chi]_DC?CharacterQ]:=CharacterModulus[\[Chi]]==1;
+TrivialCharacterQ[_]:=False;
 
 PrincipalCharacterQ[\[Chi]_DC?CharacterQ]:=Mod[ConreyIndex[\[Chi]],CharacterModulus[\[Chi]]]==1;
 PrincipalCharacterQ[DC[1,1]] = True;
+PrincipalCharacterQ[_]:=False;
 
 RealCharacterQ[\[Chi]_DC?CharacterQ]:=PowerMod[ConreyIndex[\[Chi]],2,CharacterModulus[\[Chi]]]==1;
 RealCharacterQ[DC[1,1]] = True;
+RealCharacterQ[_]:=False;
 
-DC/:Sign[\[Chi]_DC?CharacterQ]:=\[Chi][-1]
+DC/:Sign[\[Chi]_DC?CharacterQ]:=\[Chi][-1];
+
+(* The zero function takes the value 0 at -1, and is both even and odd. *)
+DC/:Sign[\[Chi]_DC?zeroFunctionQ]:=0;
+DC/:EvenQ[\[Chi]_DC?zeroFunctionQ]:=True;
+DC/:OddQ[\[Chi]_DC?zeroFunctionQ]:=True;
 
 
 DC/:EvenQ[\[Chi]_DC?CharacterQ]:= (Sign[\[Chi]] == 1);
@@ -247,6 +317,7 @@ DC/:OddQ[\[Chi]_DC?CharacterQ]:= (Sign[\[Chi]] == -1);
 
 (* A character is primitive if it induces itself. *)
 PrimitiveCharacterQ[\[Chi]_DC?CharacterQ]:=CharacterModulus[InducingCharacter[\[Chi]]]==CharacterModulus[\[Chi]];
+PrimitiveCharacterQ[_]:=False;
 
 
 
@@ -267,6 +338,8 @@ InducedModulusQ[\[Chi]_DC?CharacterQ,d_Integer]:=
 		True, AllTrue[ Range[d+1,q,d], GCD[#,q]>1||\[Chi][#]==1&]
 			]
 		];	
+
+InducedModulusQ[_,_]:=False;
 
 (* Sadly does not use that if d is an induced modulus and d|Subscript[d, 2]|q, then Subscript[d, 2] is an induced modulus *)
 InducedModuli[\[Chi]_DC?CharacterQ]:=Select[Divisors[CharacterModulus[\[Chi]]],InducedModulusQ[\[Chi],#]&];
@@ -301,8 +374,6 @@ inducingPrimePower[{p_Integer,e_Integer},m_Integer]:=
 			k=IntegerExponent[a,p];
 			{p^(e-k),PowerMod[g,a/p^k,p^(e-k)]}]];
 
-InducingCharacter::char = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
-
 InducingCharacter[\[Chi]_DC?CharacterQ]:=
 	Module[
 		{q=CharacterModulus[\[Chi]],m=ConreyIndex[\[Chi]],parts},
@@ -310,11 +381,6 @@ InducingCharacter[\[Chi]_DC?CharacterQ]:=
 		If[parts==={},
 			DC[1,1],
 			DC[Times@@Map[First,parts],ChineseRemainder[Map[Last,parts],Map[First,parts]]]]];
-
-InducingCharacter[args___]:=Null/;(inducingCharacterComplaint[args];False);
-
-inducingCharacterComplaint[\[Chi]_]:=Message[InducingCharacter::char,\[Chi]];
-inducingCharacterComplaint[args___]:=ArgumentCountQ[InducingCharacter,Length[{args}],1,1];
 
 
 (* ::Subsection::Closed:: *)
@@ -327,7 +393,12 @@ NumberOfPrimitiveCharacters[q_Integer?Positive]:=
 		{factorization=FactorInteger[q],term},
 		term=factorization/.{{1,1}->1,{p_,1}:>(1-2/p),{p_,e_/;e>1}:>(1-1/p)^2};
 		q*(Times@@term)];
-NumberOfPrimitiveCharacters[q_Integer?Positive,a_Integer]:=
+NumberOfPrimitiveCharacters::parity = "`1` is not 0 (for even characters) or 1 (for odd characters).";
+
+NumberOfPrimitiveCharacters[q_Integer?Positive,a_]:=
+	Null/;(Not[MatchQ[a,0|1]]&&(Message[NumberOfPrimitiveCharacters::parity,a];False));
+
+NumberOfPrimitiveCharacters[q_Integer?Positive,a:(0|1)]:=
 	1/2 (NumberOfPrimitiveCharacters[q]+(-1)^a*
 		Which[
 			OddQ[q],MoebiusMu[q],
@@ -370,12 +441,28 @@ ConjugateCharacter[\[Chi]_DC?CharacterQ]:=Module[
 	inverse=PowerMod[ConreyIndex[\[Chi]],-1,CharacterModulus[\[Chi]]];
 	DC[CharacterModulus[\[Chi]],inverse]];
 ConjugateCharacter[DC[1,1]]=DC[1,1];
+(* The conjugate of the zero function is the zero function. *)
+ConjugateCharacter[\[Chi]_DC?zeroFunctionQ]:=\[Chi];
 
 CharacterOrder[\[Chi]_DC?CharacterQ]:=MultiplicativeOrder[ConreyIndex[\[Chi]],CharacterModulus[\[Chi]]];
-CharacterOrder[\[Chi]_DC?CharacterQ,A_List]:=MultiplicativeOrder[ConreyIndex[\[Chi]],CharacterModulus[\[Chi]],Map[ConreyIndex,A]];
+CharacterOrder::list = "`1` is not a nonempty list of Dirichlet characters with the same modulus as `2`.";
+
+sameModulusListQ[\[Chi]_,A_]:=MatchQ[A,{__DC}]&&AllTrue[A,TrueQ[CharacterQ[#]]&&CharacterModulus[#]==CharacterModulus[\[Chi]]&];
+
+CharacterOrder[\[Chi]_DC?CharacterQ,A_List]/;sameModulusListQ[\[Chi],A]:=MultiplicativeOrder[ConreyIndex[\[Chi]],CharacterModulus[\[Chi]],Map[ConreyIndex,A]];
+
+CharacterOrder[\[Chi]_DC?CharacterQ,A_]:=
+	Null/;(Not[sameModulusListQ[\[Chi],A]]&&(Message[CharacterOrder::list,A,\[Chi]];False));
 
 
-LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_]:=Module[
+LiftCharacter::mult = "`1` is not a positive integer that is a multiple of the modulus of `2`.";
+
+liftModulusQ[\[Chi]_,NewQ_]:=TrueQ[IntegerQ[NewQ]&&NewQ>0&&Divisible[NewQ,CharacterModulus[\[Chi]]]];
+
+LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_]:=
+	Null/;(Not[liftModulusQ[\[Chi],NewQ]]&&(Message[LiftCharacter::mult,NewQ,\[Chi]];False));
+
+LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_Integer?Positive]/;liftModulusQ[\[Chi],NewQ]:=Module[
 	{q=CharacterModulus[\[Chi]],
 	m=ConreyIndex[\[Chi]],
 	F=FactorInteger[NewQ],
@@ -395,6 +482,12 @@ LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_]:=Module[
 	moduli=F/.{p_Integer,e_Integer}:>p^e;
 	DC[NewQ,ChineseRemainder[residues,moduli]]];
 
+
+DC::zeropow = "`1` is the zero function, and it cannot be raised to the power `2`.";
+
+(* A positive power of the zero function is the zero function. *)
+DC/:Power[\[Chi]_DC?zeroFunctionQ,exponent_Integer?Positive]:=\[Chi];
+DC/:Power[\[Chi]_DC?zeroFunctionQ,exponent_Integer?NonPositive]:=Null/;(Message[DC::zeropow,\[Chi],exponent];False);
 
 DC/:Power[\[Chi]_DC?CharacterQ,exponent_Integer]:=Module[
 	{q=CharacterModulus[\[Chi]],
@@ -432,8 +525,12 @@ Module[{g1,g2,f1,f2,p,e1,e2,M},
 ];
 
 
-DC/:Times[DC[q1_,m1_],DC[q2_,m2_],othercharacters___]:=
+(* A product with the zero function as a factor is the zero function. *)
+DC/:Times[DC[q1_Integer?Positive,m1_Integer],DC[q2_Integer?Positive,m2_Integer],othercharacters___]:=
 Which[
+Not[CoprimeQ[q1,m1]&&CoprimeQ[q2,m2]],
+Times[DC[LCM[q1,q2],0],othercharacters],
+
 q1==q2,
 Times[DC[q1,Mod[m1 m2,q1]],othercharacters],
 
@@ -454,6 +551,8 @@ Times[DC[Q,Mod[ConreyIndex[LiftCharacter[DC[q1,m1],Q]]*ConreyIndex[LiftCharacter
 
 
 DC/:DirichletL[\[Chi]_DC?CharacterQ,s_]:=Module[{q,m},{q,m}=ConreyIndexToMathematicaIndex[\[Chi]];DirichletL[q,m,s]];
+(* The L-series of the zero function is 0. *)
+DC/:DirichletL[\[Chi]_DC?zeroFunctionQ,s_]:=0;
 
 
 (* See http://arxiv.org/pdf/1102.2680v1.pdf for details and symmetries of Xi. *)
@@ -471,7 +570,7 @@ $ZeroDataMaxModulus = 933;
 CharacterData := CharacterData = Normal[Import[$ZeroDataFile]];
 
 
-LSeriesZeroHeights[chi_DC]:=LSeriesZeroHeights[chi]=
+LSeriesZeroHeights[chi_DC?CharacterQ]:=LSeriesZeroHeights[chi]=
 	Module[{primchar,conjchar,q,index,data,zeros,maxq=934},
 		primchar=InducingCharacter[chi];
 		q=CharacterModulus[primchar];
@@ -502,7 +601,6 @@ LSeriesZeroHeights[chi_DC]:=LSeriesZeroHeights[chi]=
 (*Let \[Chi] be primitive with modulus q, let a be 0 or 1 according to whether \[Chi] is even or odd, and let \[CapitalLambda](s)=(q/\[Pi])^((s+a)/2) \[CapitalGamma]((s+a)/2) L(s,\[Chi]) (times s(s-1) if q=1). The functional equation takes \[CapitalLambda](s,\[Chi]) to a multiple of the conjugate of \[CapitalLambda](1-Conjugate[s],\[Chi]), and so the number of zeros with height in the open interval (t1,t2) is F(t2)-F(t1), where \[Pi] F(t) is the argument of \[CapitalLambda](1/2+i t), defined by continuous variation along the segment from 2+i t to 1/2+i t, starting from the principal value of the logarithm at 2+i t. The gamma factor is handled by LogGamma, and Re[L(2+i t,\[Chi])]>0.*)
 
 
-CountLZeros::char = LSeriesZeros::char = CountLZerosBound::char = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
 CountLZeros::intv = LSeriesZeros::intv = CountLZerosBound::intv = "`1` is not a bounded interval of heights. The heights should be given in the form Interval[{a1,b1},{a2,b2},...] with every endpoint a finite real number.";
 CountLZeros::nodata = "The table of zeros was not found at `1`. All zeros will be counted numerically.";
 CountLZeros::acc = "The numerical count of the zeros for `1` with height between `2` and `3` came to `4`, which is not close to an integer. An endpoint is probably very close to the height of a zero, and the number returned may be off by one.";
@@ -598,7 +696,7 @@ countLZerosComplaint[args___]:=ArgumentCountQ[CountLZeros,Length[{args}],2,2];
 (* Used by CountLZeros and by LSeriesZeros. Returns True if both arguments are fine, and otherwise issues a message and returns False. *)
 zeroArgumentsComplaint[f_Symbol,\[Chi]_,T_]:=
 	Which[
-		Not[TrueQ[CharacterQ[\[Chi]]]], Message[MessageName[f,"char"],\[Chi]]; False,
+		characterProblem[f,\[Chi]], False,
 		Not[heightIntervalQ[T]], Message[MessageName[f,"intv"],T]; False,
 		True, True];
 
@@ -607,7 +705,7 @@ zeroArgumentsComplaint[f_Symbol,\[Chi]_,T_]:=
 (*NTchi*)
 
 
-NTchi[\[Chi]_,T_Interval]:=CountLZeros[\[Chi],T];
+NTchi[args___]:=CountLZeros[args];
 
 
 (* ::Subsubsection:: *)
@@ -738,6 +836,27 @@ lSeriesZerosComplaint[args___]:=ArgumentCountQ[LSeriesZeros,Length[{args}],2,3];
 (*SAD: LSeriesZeros does not use Compile for the function whose sign changes it looks for.*)
 (*SAD: LSeriesZeros only finds zeros on the critical line. A zero off the line, or a multiple zero, results in a warning.*)
 (*SAD: LSeriesZeros refines the whole grid when a sign change is missing, rather than only where it is missing.*)
+
+
+(* ::Subsection::Closed:: *)
+(*Messages for bad input*)
+
+
+(* ::Text:: *)
+(*These definitions are the least specific ones, so they are used only when nothing above applies. Each gives a message about the first argument, or about the number of arguments, and then leaves the input unevaluated. CountLZeros, CountLZerosBound, LSeriesZeros and IdentifyCharacter have their own versions above.*)
+
+
+Scan[
+	Function[{f,nmin,nmax},
+		f[args___]:=Null/;(complainAboutCharacter[f,{args},nmin,nmax];False)]@@#&,
+	{{ConreyIndexToMathematicaIndex,1,1},{LMFDBLink,1,1},{InducedModuli,1,1},{Conductor,1,1},{InducingCharacter,1,1},
+	 {CharacterOrder,1,2},{LiftCharacter,2,2},{ConjugateCharacter,1,1},{LSeriesXi,2,2},{LSeriesZeroHeights,1,1}}];
+
+Scan[
+	Function[{f,nmin,nmax},
+		f[args___]:=Null/;(complainAboutModulus[f,{args},nmin,nmax];False)]@@#&,
+	{{Generators,1,1},{CharacterIndices,1,1},{CharacterGroup,1,1},{PrimitiveCharacters,1,1},{NumberOfPrimitiveCharacters,1,2},
+	 {CharacterTable,1,Infinity},{ConreyIndexFromMathematicaIndex,2,2}}];
 
 
 (* ::Subsection::Closed:: *)
