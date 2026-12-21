@@ -75,7 +75,9 @@ FactorCharacter::usage="FactorCharacter[\[Chi]] returns a list of characters who
 The list is ordered by the prime dividing the modulus, and then by the prime dividing the order, and there is only one such list. Times@@FactorCharacter[\[Chi]]==\[Chi] is always True.";
 LiftCharacter::usage="LiftCharacter[\[Chi],Q] returns a character \[Tau] with modulus Q and \[Chi]*DC[Q,1] = \[Tau].";
 
-CharacterDecomposition::usage="Not implemented. CharacterDecomposition[LOV] returns a linear combination of characters that evaluates Range[Length[LOV]] to LOV.";
+CharacterDecomposition::usage="CharacterDecomposition[{\!\(\*SubscriptBox[\(z\), \(1\)]\),\!\(\*SubscriptBox[\(z\), \(2\)]\),...,\!\(\*SubscriptBox[\(z\), \(q\)]\)}] returns {{\!\(\*SubscriptBox[\(c\), \(1\)]\),...,\!\(\*SubscriptBox[\(c\), \(k\)]\)},{\!\(\*SubscriptBox[\(\[Chi]\), \(1\)]\),...,\!\(\*SubscriptBox[\(\[Chi]\), \(k\)]\)}}, where the \!\(\*SubscriptBox[\(\[Chi]\), \(i\)]\) are characters with modulus q and the \!\(\*SubscriptBox[\(c\), \(i\)]\) are nonzero numbers, and the sum of the \!\(\*SubscriptBox[\(c\), \(i\)]\)\!\(\*SubscriptBox[\(\[Chi]\), \(i\)]\) is the function with period q that takes the value \!\(\*SubscriptBox[\(z\), \(x\)]\) at x (so that \!\(\*SubscriptBox[\(z\), \(q\)]\) is the value at 0). \
+There is such a combination exactly if \!\(\*SubscriptBox[\(z\), \(x\)]\) is 0 whenever x and q have a common factor, and otherwise $Failed is returned. If every \!\(\*SubscriptBox[\(z\), \(x\)]\) is 0, then {{0},{DC[q,1]}} is returned. \
+Exact input gives exact coefficients. Approximate input gives approximate coefficients, and a coefficient that is less than \!\(\*SuperscriptBox[\(10\), \(-10\)]\) times the largest value is taken to be 0.";
 
 LFunctionXi::usage="LFunctionXi[\[Chi],t] returns a symmetrized form of the Dirichlet L-series for the character \[Chi], given in the form DC[q,i], evaluated at t.";
 LFunctionZeros::usage="LFunctionZeros[\[Chi],T] returns the sorted list of the heights in T of the zeros of the L-series of the character \[Chi], given in the form DC[q,i]. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
@@ -967,6 +969,70 @@ lFunctionZerosComplaint[args___]:=ArgumentCountQ[LFunctionZeros,Length[{args}],2
 (*SAD: LFunctionZeros does not use Compile for the function whose sign changes it looks for.*)
 (*SAD: LFunctionZeros only finds zeros on the critical line. A zero off the line, or a multiple zero, results in a warning.*)
 (*SAD: LFunctionZeros refines the whole grid when a sign change is missing, rather than only where it is missing.*)
+
+
+(* ::Subsection::Closed:: *)
+(*Linear combinations of characters:*)
+(*CharacterDecomposition*)
+
+
+(* ::Text:: *)
+(*The characters with modulus q are a basis for the functions on the integers that have period q and are 0 at every integer that has a common factor with q. For such a function f, the coefficient of \[Chi] is the sum of f(x) Conjugate[\[Chi](x)] over the units x modulo q, divided by EulerPhi[q].*)
+
+
+CharacterDecomposition::vals = "`1` is not a nonempty list of numbers.";
+
+
+(* Returns {units, P}, where units is CharacterIndices[q] and P is a matrix of integers with
+DC[q,units[[i]]] taking the value Exp[2 \[Pi] I P[[i,j]]/EulerPhi[q]] at units[[j]].
+The value of DC[q,m] at x is multiplicative in m and in x, so the values at generators of the units give all of the values. *)
+characterPhaseTable[q_Integer?Positive]:=
+	Module[
+		{phi=EulerPhi[q],units=CharacterIndices[q],gens=Generators[q],ords,tuples,coordinates,onGens,A},
+		If[gens==={},
+			{units,ConstantArray[0,{Length[units],Length[units]}]},
+			ords=Map[MultiplicativeOrder[#,q]&,gens];
+			tuples=Tuples[Map[Range[0,#-1]&,ords]];
+			(* the exponents that give each unit as a product of powers of the generators *)
+			coordinates=AssociationThread[Map[Mod[Times@@PowerMod[gens,#,q],q]&,tuples],tuples];
+			A=Map[coordinates,units];
+			onGens=Table[Mod[Round[phi*Arg[N[DC[q,g][h]]]/(2\[Pi])],phi],{g,gens},{h,gens}];
+			{units,Mod[A . onGens . Transpose[A],phi]}]];
+
+
+(* Exact input gets exact coefficients, and a coefficient that is an ordinary or Gaussian rational number is returned as one. *)
+tidyCoefficient[c_]:=
+	With[{r=RootReduce[c]},
+		If[FreeQ[r,_Root|_AlgebraicNumber],r,Simplify[c]]];
+
+
+CharacterDecomposition[zs_List]/;zs=!={}&&VectorQ[zs,NumericQ]:=
+	Module[
+		{q=Length[zs],exact=(Precision[zs]===Infinity),phi,units,P,zeroQ,scale,values,coefficients,keep},
+		phi=EulerPhi[q];
+		scale=Max[Abs[N[zs]]];
+		zeroQ=If[exact,PossibleZeroQ,Abs[#]<=10^-10*scale&];
+		Which[
+			(* the function has to be 0 away from the units *)
+			q>1&&Not[AllTrue[Delete[zs,Map[List,CharacterIndices[q]]],zeroQ]],
+				$Failed,
+			True,
+				{units,P}=characterPhaseTable[q];
+				values=zs[[units]];
+				coefficients=
+					If[exact,
+						Map[tidyCoefficient,(Exp[-2\[Pi]*I*P/phi] . values)/phi],
+						(Exp[-2.*\[Pi]*I*P/phi] . N[values])/phi];
+				keep=Flatten[Position[coefficients,c_/;Not[zeroQ[c]],{1},Heads->False]];
+				If[keep==={},
+					(* the zero function is 0 times the principal character *)
+					{{If[exact,0,0.]},{DC[q,1]}},
+					{If[exact,coefficients[[keep]],Chop[coefficients[[keep]],10^-10*scale]],Map[DC[q,#]&,units[[keep]]]}]]];
+
+CharacterDecomposition[args___]:=Null/;(characterDecompositionComplaint[args];False);
+
+characterDecompositionComplaint[x_]:=Message[CharacterDecomposition::vals,x];
+characterDecompositionComplaint[args___]:=ArgumentCountQ[CharacterDecomposition,Length[{args}],1,1];
 
 
 (* ::Subsection::Closed:: *)

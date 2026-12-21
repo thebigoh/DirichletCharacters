@@ -17,6 +17,7 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 - `LFunctionZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
 - `CountLZerosBound[chi, T]` gives proved lower and upper bounds for the number of zeros with height in `T`: exact where the table of zeros applies, and from an explicit theorem elsewhere.
 - `FactorCharacter[chi]` factors a character, by modulus and then by order.
+- `CharacterDecomposition` is now implemented.
 - `LSeriesZeros` has been renamed to `LFunctionZeros`. The old name still works, but it is deprecated.
 - `LSeriesXi` and `LSeriesZeroHeights` have been renamed to `LFunctionXi` and `LFunctionZeroHeights`. The old names are gone.
 - `IdentifyCharacter` now finds the character with the smallest modulus that has the given values, and it accepts an association of integers and values.
@@ -80,4 +81,5 @@ Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After l
 - `CharacterData` is the table itself. It is loaded when needed.
 - `NTchi[chi, T]` and `LSeriesZeros[chi, T]` are deprecated names for `CountLZeros[chi, T]` and `LFunctionZeros[chi, T]`. They still work.
 
-`CharacterDecomposition` has a usage message, but it is not implemented.
+### Linear combinations
+- `CharacterDecomposition[values]` writes a function with period `q`, given by its `q` values, as a linear combination of the characters with modulus `q`.
