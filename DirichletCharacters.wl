@@ -245,7 +245,8 @@ DC/:Sign[\[Chi]_DC?CharacterQ]:=\[Chi][-1]
 DC/:EvenQ[\[Chi]_DC?CharacterQ]:= (Sign[\[Chi]] == 1);
 DC/:OddQ[\[Chi]_DC?CharacterQ]:= (Sign[\[Chi]] == -1);
 
-PrimitiveCharacterQ[\[Chi]_DC?CharacterQ]:=InducedModuli[\[Chi]]=={CharacterModulus[\[Chi]]};
+(* A character is primitive if it induces itself. *)
+PrimitiveCharacterQ[\[Chi]_DC?CharacterQ]:=CharacterModulus[InducingCharacter[\[Chi]]]==CharacterModulus[\[Chi]];
 
 
 
@@ -270,7 +271,8 @@ InducedModulusQ[\[Chi]_DC?CharacterQ,d_Integer]:=
 (* Sadly does not use that if d is an induced modulus and d|Subscript[d, 2]|q, then Subscript[d, 2] is an induced modulus *)
 InducedModuli[\[Chi]_DC?CharacterQ]:=Select[Divisors[CharacterModulus[\[Chi]]],InducedModulusQ[\[Chi],#]&];
 
-Conductor[\[Chi]_DC?CharacterQ]:=First[Select[Divisors[CharacterModulus[\[Chi]]],InducedModulusQ[\[Chi],#]&,1]];
+(* The conductor is the modulus of the inducing character. InducedModulusQ and InducedModuli still work directly from the definition. *)
+Conductor[\[Chi]_DC?CharacterQ]:=CharacterModulus[InducingCharacter[\[Chi]]];
 
 (* The inducing character is found one prime power at a time, as characters factor over the prime powers dividing the modulus.
 For an odd prime p with primitive root g and m=g^a modulo p^e, the character DC[p^e,m] takes g^b to Exp[2\[Pi] I a b/EulerPhi[p^e]]. 
