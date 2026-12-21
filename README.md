@@ -16,6 +16,7 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 - `CountLZeros[chi, T]` counts the zeros of the L-series of `chi` in the critical strip whose height is in `T`, where `T` is an `Interval` (possibly with several pieces). It moves to the inducing character, uses the table of zeros where the table applies, and uses the argument principle numerically elsewhere.
 - `LFunctionZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
 - `CountLZerosBound[chi, T]` gives proved lower and upper bounds for the number of zeros with height in `T`: exact where the table of zeros applies, and from an explicit theorem elsewhere.
+- `FactorCharacter[chi]` factors a character, by modulus and then by order.
 - `LSeriesZeros` has been renamed to `LFunctionZeros`. The old name still works, but it is deprecated.
 - `LSeriesXi` and `LSeriesZeroHeights` have been renamed to `LFunctionXi` and `LFunctionZeroHeights`. The old names are gone.
 - `IdentifyCharacter` now finds the character with the smallest modulus that has the given values, and it accepts an association of integers and values.
@@ -60,6 +61,7 @@ Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After l
 - `chi1 == chi2` tests whether two characters, possibly with different moduli, are the same function.
 - `ConjugateCharacter[chi]` is the complex conjugate of `chi`.
 - `LiftCharacter[chi, Q]` is the character with modulus `Q` induced by `chi`.
+- `FactorCharacter[chi]` writes `chi` as a product of primitive characters, each with prime power modulus and prime power order.
 
 ### Conductors and primitive characters
 - `InducedModulusQ[chi, d]` tests whether `d` is an induced modulus of `chi`, and `InducedModuli[chi]` lists the induced moduli.

@@ -71,6 +71,8 @@ CharacterTable::usage="CharacterTable[q] returns the character table for the gro
 ConjugateCharacter::usage="ConjugateCharacter[\[Chi]] returns the character \[Tau] obtained by pointwise complex conjugation. In other words, \[Chi]\[Tau] is real.";
 CharacterOrder::usage="CharacterOrder[\[Chi]] returns the least positive integer n with \!\(\*SuperscriptBox[\(\[Chi]\), \(n\)]\) a principal character. \
 CharacterOrder[\[Chi],{\!\(\*SubscriptBox[\(a\),\(1\)]\),...,\!\(\*SubscriptBox[\(a\),\(k\)]\)}] returns the least positive integer n with \!\(\*SuperscriptBox[\(\[Chi]\), \(n\)]\) in the set {\!\(\*SubscriptBox[\(a\), \(1\)]\),...,\!\(\*SubscriptBox[\(a\), \(k\)]\)}, which must be a list of characters with same modulus as \[Chi].";
+FactorCharacter::usage="FactorCharacter[\[Chi]] returns a list of characters whose product is \[Chi], given in the form DC[q,i]. Each character in the list is primitive, has a modulus that is a power of a prime, and has an order that is a power of a prime, except that a prime p that divides the modulus of \[Chi] but not its conductor contributes the principal character DC[p,1]. \
+The list is ordered by the prime dividing the modulus, and then by the prime dividing the order, and there is only one such list. Times@@FactorCharacter[\[Chi]]==\[Chi] is always True.";
 LiftCharacter::usage="LiftCharacter[\[Chi],Q] returns a character \[Tau] with modulus Q and \[Chi]*DC[Q,1] = \[Tau].";
 
 CharacterDecomposition::usage="Not implemented. CharacterDecomposition[LOV] returns a linear combination of characters that evaluates Range[Length[LOV]] to LOV.";
@@ -125,7 +127,7 @@ zeroFunctionQ[DC[q_Integer?Positive,m_Integer]]:=Not[CoprimeQ[q,m]];
 zeroFunctionQ[_]:=False;
 
 $CommandsNeedingCharacter={ConreyIndexToMathematicaIndex,LMFDBLink,InducedModuli,Conductor,InducingCharacter,CharacterOrder,
-	LiftCharacter,ConjugateCharacter,LFunctionXi,LFunctionZeroHeights,CountLZeros,CountLZerosBound,LFunctionZeros};
+	LiftCharacter,FactorCharacter,ConjugateCharacter,LFunctionXi,LFunctionZeroHeights,CountLZeros,CountLZerosBound,LFunctionZeros};
 $CommandsNeedingModulus={Generators,CharacterIndices,CharacterGroup,PrimitiveCharacters,NumberOfPrimitiveCharacters,
 	CharacterTable,ConreyIndexFromMathematicaIndex};
 
@@ -534,7 +536,7 @@ CharacterTable[q_Integer?Positive,OptionsPattern[]]:=
 
 (* ::Subsection::Closed:: *)
 (*Character Arithmetic:*)
-(*ConjugateCharacter, CharacterOrder, Times, Equal, LiftCharacter*)
+(*ConjugateCharacter, CharacterOrder, Times, Equal, LiftCharacter, FactorCharacter*)
 
 
 ConjugateCharacter[\[Chi]_DC?CharacterQ]:=Module[
@@ -582,6 +584,32 @@ LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_Integer?Positive]/;liftModulusQ[\[Chi],N
 	residues=F/.{twoRule,pRule};
 	moduli=F/.{p_Integer,e_Integer}:>p^e;
 	DC[NewQ,ChineseRemainder[residues,moduli]]];
+
+
+(* ::Text:: *)
+(*A character with modulus q is, in exactly one way, a product of characters whose moduli are the prime powers in the factorization of q: the factor of DC[q,m] at p^e is DC[p^e,m] (with m reduced modulo p^e). A character of order n is, in exactly one way, a product of characters whose orders are the prime powers in the factorization of n, and each of them is a power of the character. FactorCharacter does the first and then the second, and then replaces each factor by the primitive character that induces it, which is the same function because the modulus is still a power of the same prime. A factor at p^e that is principal becomes DC[p,1].*)
+
+
+(* The factors of DC[pe,r], where pe is a power of the prime p. The exponent c is 1 modulo the prime power dividing the order and 0 modulo the rest of the order. *)
+factorPrimePower[pe_Integer,p_Integer,r_Integer]:=
+	Module[
+		{n=MultiplicativeOrder[r,pe],primePowers},
+		If[n==1,
+			{DC[p,1]},
+			primePowers=Map[#[[1]]^#[[2]]&,FactorInteger[n]];
+			Map[
+				Function[lk,
+					With[{c=If[lk==n,1,ChineseRemainder[{1,0},{lk,n/lk}]]},
+						InducingCharacter[DC[pe,PowerMod[r,c,pe]]]]],
+				primePowers]]];
+
+(* The product of no characters is 1, which is not DC[1,1], so the trivial character is its own factorization. *)
+FactorCharacter[\[Chi]_DC?CharacterQ]:=
+	Module[
+		{q=CharacterModulus[\[Chi]],m=ConreyIndex[\[Chi]]},
+		If[q==1,
+			{DC[1,1]},
+			Flatten[Map[factorPrimePower[#[[1]]^#[[2]],#[[1]],Mod[m,#[[1]]^#[[2]]]]&,FactorInteger[q]]]]];
 
 
 DC::zeropow = "`1` is the zero function, and it cannot be raised to the power `2`.";
@@ -953,7 +981,7 @@ Scan[
 	Function[{f,nmin,nmax},
 		f[args___]:=Null/;(complainAboutCharacter[f,{args},nmin,nmax];False)]@@#&,
 	{{ConreyIndexToMathematicaIndex,1,1},{LMFDBLink,1,1},{InducedModuli,1,1},{Conductor,1,1},{InducingCharacter,1,1},
-	 {CharacterOrder,1,2},{LiftCharacter,2,2},{ConjugateCharacter,1,1},{LFunctionXi,2,2},{LFunctionZeroHeights,1,1}}];
+	 {CharacterOrder,1,2},{LiftCharacter,2,2},{FactorCharacter,1,1},{ConjugateCharacter,1,1},{LFunctionXi,2,2},{LFunctionZeroHeights,1,1}}];
 
 Scan[
 	Function[{f,nmin,nmax},
