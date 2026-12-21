@@ -14,13 +14,16 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 
 ## New in Version 2
 - `CountLZeros[chi, T]` counts the zeros of the L-series of `chi` in the critical strip whose height is in `T`, where `T` is an `Interval` (possibly with several pieces). It moves to the inducing character, uses the table of zeros where the table applies, and uses the argument principle numerically elsewhere.
-- `LSeriesZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
+- `LFunctionZeros[chi, T]` has been rewritten. It moves to the inducing character, uses the table of zeros where the table applies, and searches for sign changes elsewhere. It uses `CountLZeros` to warn if it has missed a zero. The step size is now optional.
 - `CountLZerosBound[chi, T]` gives proved lower and upper bounds for the number of zeros with height in `T`: exact where the table of zeros applies, and from an explicit theorem elsewhere.
+- `LSeriesZeros` has been renamed to `LFunctionZeros`. The old name still works, but it is deprecated.
+- `LSeriesXi` and `LSeriesZeroHeights` have been renamed to `LFunctionXi` and `LFunctionZeroHeights`. The old names are gone.
+- `IdentifyCharacter` now finds the character with the smallest modulus that has the given values, and it accepts an association of integers and values.
 - `NTchi` assumed that the character is primitive. It is kept for compatibility, and now calls `CountLZeros`.
 - `InducingCharacter`, `Conductor` and `PrimitiveCharacterQ` are much faster.
 - `DC[q,i]` with `q` and `i` not relatively prime is the zero function. It is not a character, but it can be evaluated, multiplied, raised to a positive power, conjugated and compared, and it is both even and odd. Commands that need a character give a message when they are given the zero function.
 - All commands test their inputs, and give a message when the input does not make sense.
-- Unit tests for `CountLZeros` and `LSeriesZeros`, with expected values from the LMFDB.
+- Unit tests for `CountLZeros` and `LFunctionZeros`, with expected values from the LMFDB.
 
 ## Getting Started
 Put DirichletCharacters.wl in the directory FileNameJoin[{$UserBaseDirectory, "Applications"}]
@@ -43,7 +46,7 @@ Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After l
 - `CharacterGroup[q]` lists the characters with modulus `q`.
 - `CharacterTable[q]` is the table of values of the characters with modulus `q`.
 - `Generators[q]` lists residues that generate the group of units modulo `q`.
-- `IdentifyCharacter[values]` finds the character with a given list of values.
+- `IdentifyCharacter[values]` finds the first character (by modulus, and then by index) with given values at 1, 2, ..., n, or with given values at given integers.
 - `ConreyIndexToMathematicaIndex[chi]` and `ConreyIndexFromMathematicaIndex[q,j]` translate between `DC[q,i]` and the built-in `DirichletCharacter[q,j,n]`.
 - `LMFDBLink[chi]` gives links to the character and its L-series in the LMFDB.
 
@@ -67,12 +70,12 @@ Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After l
 
 ### L-series and their zeros
 - `DirichletL[chi, s]` is the value of the L-series of `chi` at `s`.
-- `LSeriesXi[chi, t]` is a symmetrized form of the L-series.
+- `LFunctionXi[chi, t]` is a symmetrized form of the L-series.
 - `CountLZeros[chi, T]` is the number of zeros whose height is in the `Interval` `T`.
 - `CountLZerosBound[chi, T]` is an `Interval` containing the number of zeros whose height is in `T`, using only the table of zeros and a theorem.
-- `LSeriesZeros[chi, T]` lists the heights in `T` of the zeros.
-- `LSeriesZeroHeights[chi]` returns the rigorously computed zeros from the table.
+- `LFunctionZeros[chi, T]` lists the heights in `T` of the zeros.
+- `LFunctionZeroHeights[chi]` returns the rigorously computed zeros from the table.
 - `CharacterData` is the table itself. It is loaded when needed.
-- `NTchi[chi, T]` is the old name for `CountLZeros[chi, T]`.
+- `NTchi[chi, T]` and `LSeriesZeros[chi, T]` are deprecated names for `CountLZeros[chi, T]` and `LFunctionZeros[chi, T]`. They still work.
 
 `CharacterDecomposition` has a usage message, but it is not implemented.

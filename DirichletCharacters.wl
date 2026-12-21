@@ -28,7 +28,10 @@ ConreyIndexToMathematicaIndex::usage="ConreyIndexToMathematicaIndex[\[Chi]] take
 ConreyIndexFromMathematicaIndex::usage="ConreyIndexFromMathematicaIndex[q,j] returns DC[q,i], which is the character built into Mathematica as DirichletCharacter[q,j,#].";
 
 Generators::usage="Generators[q] returns a list of residues that multiplicatively generate the group of units modulo q.";
-IdentifyCharacter::usage="IdentifyCharacter[LOV] returns the character with modulus Length[LOV] that agrees with the list of values LOV.";
+IdentifyCharacter::usage="IdentifyCharacter[{\!\(\*SubscriptBox[\(z\), \(1\)]\),\!\(\*SubscriptBox[\(z\), \(2\)]\),...,\!\(\*SubscriptBox[\(z\), \(n\)]\)}] returns the character \[Chi] with \[Chi][k]=\!\(\*SubscriptBox[\(z\), \(k\)]\) for k from 1 to n. \
+IdentifyCharacter[<|\!\(\*SubscriptBox[\(r\), \(1\)]\)->\!\(\*SubscriptBox[\(z\), \(1\)]\),\!\(\*SubscriptBox[\(r\), \(2\)]\)->\!\(\*SubscriptBox[\(z\), \(2\)]\),...|>] returns the character \[Chi] with \[Chi][\!\(\*SubscriptBox[\(r\), \(k\)]\)]=\!\(\*SubscriptBox[\(z\), \(k\)]\) for every k. \
+If there are several such characters, the one with the smallest modulus is returned, and among those with the same modulus, the one with the smallest index. If there is no such character, $Failed is returned. \
+Values are compared numerically, to within \!\(\*SuperscriptBox[\(10\), \(-8\)]\). If the values are consistent then there is such a character, but the search for it is by increasing modulus, and can be slow if the smallest modulus is large.";
 
 CharacterIndices::usage="CharacterIndices[q] returns the subset of {1,...,q} of numbers that are relatively prime to q.";
 CharacterGroup::usage="CharacterGroup[q] returns the list of all EulerPhi[q] characters with modulus q.";
@@ -38,9 +41,20 @@ LMFDBLink::usage="LMFDBLink[\[Chi]] returns hyperlinks into the L-functions and 
 TrivialCharacterQ::usage="TrivialCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is the trivial character. That is, if q==1.";
 PrincipalCharacterQ::usage="PrincipalCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is a principal character. That is, if Mod[i,q]==1.";
 RealCharacterQ::usage="RealCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is a real character. That is, if Mod[i^2,q]==1.";
-Sign::usage = Sign::usage<>" For a character \[Chi]=DC[q,i], Sign[\[Chi]] returns 1 or -1 according to whether \[Chi] is an even or odd function. That is, it returns \[Chi](-1).";
-EvenQ::usage = EvenQ::usage<>" For a character \[Chi]=DC[q,i], EvenQ[\[Chi]] returns True if \[Chi] is an even function, and False otherwise.";
-OddQ::usage = OddQ::usage<>" For a character \[Chi]=DC[q,i], OddQ[\[Chi]] returns True if \[Chi] is an odd function, and False otherwise.";
+(* These built-in functions are extended to characters. Their usage messages are added to, and are not replaced. *)
+Scan[
+	If[Not[StringQ[MessageName[#1,"usage"]]],
+		MessageName[#1,"usage"]=#2,
+		If[StringFreeQ[MessageName[#1,"usage"],#2],MessageName[#1,"usage"]=MessageName[#1,"usage"]<>" "<>#2]]&@@#&,
+	{
+	{Sign,"For a character \[Chi]=DC[q,i], Sign[\[Chi]] returns 1 or -1 according to whether \[Chi] is an even or odd function. That is, it returns \[Chi](-1)."},
+	{EvenQ,"For a character \[Chi]=DC[q,i], EvenQ[\[Chi]] returns True if \[Chi] is an even function, and False otherwise."},
+	{OddQ,"For a character \[Chi]=DC[q,i], OddQ[\[Chi]] returns True if \[Chi] is an odd function, and False otherwise."},
+	{Times,"For \[Chi] and \[Psi] in the form DC[q,i], \[Chi]*\[Psi] is their product as functions, in the form DC[q,i] with q the least common multiple of the two moduli."},
+	{Power,"For a character \[Chi]=DC[q,i] and an integer n, \[Chi]^n is the n-th power of \[Chi] in the group of characters with modulus q."},
+	{Equal,"For \[Chi] and \[Psi] in the form DC[q,i], \[Chi]==\[Psi] is True if they are the same function on the integers, even if their moduli are different, and is False otherwise."},
+	{DirichletL,"For a character \[Chi]=DC[q,i], DirichletL[\[Chi],s] gives the Dirichlet L-function of \[Chi] evaluated at s."}
+	}];
 PrimitiveCharacterQ::usage="PrimitiveCharacterQ[\[Chi]] returns True if \[Chi]=DC[q,i] is a primitive character, and False otherwise.";
 
 InducedModulusQ::usage="InducedModulusQ[\[Chi],d] returns true if d is an induced modulus for the character \[Chi] (with \[Chi] input in the form DC[q,i]).";
@@ -61,12 +75,11 @@ LiftCharacter::usage="LiftCharacter[\[Chi],Q] returns a character \[Tau] with mo
 
 CharacterDecomposition::usage="Not implemented. CharacterDecomposition[LOV] returns a linear combination of characters that evaluates Range[Length[LOV]] to LOV.";
 
-DirichletL::usage="DirichletL[\[Chi],s] returns the evaluation of the L-series for \[Chi] evaluated at s. This uses the built in Mathematica DirichletL function.";
-LSeriesXi::usage="LSeriesXi[\[Chi],t] returns a symmetrized form of the Dirichlet L-series for the character \[Chi], given in the form DC[q,i], evaluated at t.";
-LSeriesZeros::usage="LSeriesZeros[\[Chi],T] returns the sorted list of the heights in T of the zeros of the L-series of the character \[Chi], given in the form DC[q,i]. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
+LFunctionXi::usage="LFunctionXi[\[Chi],t] returns a symmetrized form of the Dirichlet L-series for the character \[Chi], given in the form DC[q,i], evaluated at t.";
+LFunctionZeros::usage="LFunctionZeros[\[Chi],T] returns the sorted list of the heights in T of the zeros of the L-series of the character \[Chi], given in the form DC[q,i]. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
 The zeros are those of the primitive character that induces \[Chi]. The table of rigorously computed zeros (correct to within 2*10^-12) is used for the part of T that it covers. \
 In the rest of T, the zeros on the critical line are located by sign changes (without proof, to about 10 decimal places), and a warning is given if the number found is different from CountLZeros[\[Chi],T]. \
-LSeriesZeros[\[Chi],T,stepsize] starts the search for sign changes with points at most stepsize apart.";
+LFunctionZeros[\[Chi],T,stepsize] starts the search for sign changes with points at most stepsize apart.";
 CountLZeros::usage="CountLZeros[\[Chi],T] returns the number of zeros \[Beta]+i\[Gamma] of the L-series of the character \[Chi], given in the form DC[q,i], with 0<\[Beta]<1 and \[Gamma] in T, counted with multiplicity. T is given in the form Interval[{\!\(\*SubscriptBox[\(a\), \(1\)]\),\!\(\*SubscriptBox[\(b\), \(1\)]\)},{\!\(\*SubscriptBox[\(a\), \(2\)]\),\!\(\*SubscriptBox[\(b\), \(2\)]\)},...]. \
 The count is made for the primitive character that induces \[Chi], whose L-series has the same zeros in the open critical strip. \
 The table of rigorously computed zeros is used for the part of T that it covers, and the argument principle is applied numerically (and without proof) to the rest of T. \
@@ -75,9 +88,10 @@ CountLZerosBound::usage="CountLZerosBound[\[Chi],T] returns Interval[{m,M}], whe
 The zeros in the part of T that is covered by the table of rigorously computed zeros are counted exactly, so that m=M if the table covers T. \
 The rest of T is handled by a theorem of the form |N([U,V],\[Chi]) - main term| <= L/(2 log L) + 1.79 L/\!\(\*SuperscriptBox[\(log\), \(2\)]\)L, where L = log(q \!\(\*SqrtBox[\((1 + |U|) (1 + |V|)\)]\)) and q is the conductor of \[Chi]. \
 The bounds also use that the count is a nonnegative integer, that it is even if \[Chi] is real and T is symmetric about 0, and that the Riemann zeta function has no zeros with height between -14 and 14.";
-NTchi::usage="NTchi[\[Chi],Interval[{a,b}]] is kept for compatibility with earlier versions, and returns CountLZeros[\[Chi],Interval[{a,b}]].";
+NTchi::usage="NTchi is deprecated, and is kept so that code written for earlier versions still works. Use CountLZeros instead: NTchi[\[Chi],T] returns CountLZeros[\[Chi],T].";
+LSeriesZeros::usage="LSeriesZeros is deprecated, and is kept so that code written for earlier versions still works. Use LFunctionZeros instead: LSeriesZeros[\[Chi],T] returns LFunctionZeros[\[Chi],T], and LSeriesZeros[\[Chi],T,stepsize] returns LFunctionZeros[\[Chi],T,stepsize].";
 
-LSeriesZeroHeights::usage="LSeriesZeroHeights[\[Chi]] returns {maxheight, zeros}, where zeros is the list of the heights of all of the zeros of the L-series of the character \[Chi], given in the form DC[q,i], whose height is between -maxheight and maxheight. \
+LFunctionZeroHeights::usage="LFunctionZeroHeights[\[Chi]] returns {maxheight, zeros}, where zeros is the list of the heights of all of the zeros of the L-series of the character \[Chi], given in the form DC[q,i], whose height is between -maxheight and maxheight. \
 The zeros are those of the primitive character that induces \[Chi]. They were computed with gp/pari, and rigorously confirmed with Arb to be correct to within 2*10^-12, and are extracted from a table as needed. \
 Returns {0,{}} if the conductor of \[Chi] is more than 933.";
 
@@ -111,7 +125,7 @@ zeroFunctionQ[DC[q_Integer?Positive,m_Integer]]:=Not[CoprimeQ[q,m]];
 zeroFunctionQ[_]:=False;
 
 $CommandsNeedingCharacter={ConreyIndexToMathematicaIndex,LMFDBLink,InducedModuli,Conductor,InducingCharacter,CharacterOrder,
-	LiftCharacter,ConjugateCharacter,LSeriesXi,LSeriesZeroHeights,CountLZeros,CountLZerosBound,LSeriesZeros};
+	LiftCharacter,ConjugateCharacter,LFunctionXi,LFunctionZeroHeights,CountLZeros,CountLZerosBound,LFunctionZeros};
 $CommandsNeedingModulus={Generators,CharacterIndices,CharacterGroup,PrimitiveCharacters,NumberOfPrimitiveCharacters,
 	CharacterTable,ConreyIndexFromMathematicaIndex};
 
@@ -224,27 +238,114 @@ CharacterIndices[q_Integer?Positive]:=CharacterIndices[q]=Select[Range[q],GCD[#,
 CharacterGroup[q_Integer?Positive]:=Map[DC[q,#]&,CharacterIndices[q]];
 
 
-IdentifyCharacter::none = "No Dirichlet character with modulus `1` takes the values `2` at 1, 2, ..., `1`.";
-IdentifyCharacter::list = "`1` is not a list of values.";
+IdentifyCharacter::vals = "`1` is not a list of numbers, and it is not an association whose keys are integers and whose values are numbers.";
 
-(* A list containing the index of the character with the given values, or the empty list if there is no such character. *)
-identifyIndex[ListOfValues_List]:=
-  Module[
-    {q=Length[ListOfValues],vals=Simplify[ListOfValues],Rq},
-    Rq=Range[q];
-    If[q==0,{},Select[CharacterIndices[q],(vals==DC[q,#][Rq])&,1]]];
 
-IdentifyCharacter[ListOfValues_List]:=
-  With[{ind=identifyIndex[ListOfValues]},
-    DC[Length[ListOfValues],First[ind]]/;ind=!={}];
+(* ::Text:: *)
+(*A value of a character is 0 or a root of unity. A root of unity is recorded as the rational number f with value Exp[2 \[Pi] I f], and 0 is recorded as zeroValue. Anything else cannot be the value of a character.*)
+
+
+valuePhase[z_]:=
+	Module[
+		{zn=N[z],f},
+		Which[
+			Abs[zn]<10^-8, zeroValue,
+			Abs[Abs[zn]-1]>10^-8, $Failed,
+			True,
+				f=Rationalize[Arg[zn]/(2\[Pi]),10^-9];
+				If[Abs[zn-Exp[2\[Pi]*I*f]]<10^-8,Mod[f,1],$Failed]]];
+
+
+(* ::Text:: *)
+(*The values at integers that are relatively prime to the modulus are the values of a homomorphism on the multiplicative group that those integers generate. So the values at r1, r2, ... have to respect every multiplicative relation between the r's: if the product of the rk^ak is 1, then the product of the zk^ak has to be 1. The relations form a lattice, which is found from the prime factorizations (with -1 treated as a prime of order 2) by a Hermite decomposition. If the values respect the relations, then some character has those values.*)
+
+
+relationsRespectedQ[rs_List,phases_List]:=
+	Module[
+		{primes,exponents,U,H},
+		If[rs==={},Return[True]];
+		primes=Union[Flatten[Map[First,Map[FactorInteger,Abs[rs]],{2}]]];
+		exponents=Table[Append[Map[IntegerExponent[r,#]&,DeleteCases[primes,1]],Boole[r<0]],{r,rs}];
+		{U,H}=HermiteDecomposition[Append[exponents,Append[ConstantArray[0,Length[First[exponents]]-1],2]]];
+		AllTrue[
+			Pick[U,Map[AllTrue[#,#==0&]&,H]],
+			IntegerQ[Most[#] . phases]&]];
+
+
+(* The least index m for which DC[q,m] takes the value Exp[2 \[Pi] I fs[[k]]] at rs[[k]] for every k, or None if there is no such index. 
+For fixed r, the value of DC[q,m] at r is a homomorphism in m. So the values of DC[q,g] at the r's, for generators g of the units modulo q, 
+give the values of every DC[q,m], and no further character needs to be evaluated. Values are EulerPhi[q]-th roots of unity, and their exponents are kept modulo EulerPhi[q]. *)
+firstIndexWithPhases[q_Integer,rs_List,fs_List]:=
+	Module[
+		{phi=EulerPhi[q],gens=Generators[q],target,ords,onGens,exponents,hits},
+		target=Mod[fs*phi,phi];
+		Which[
+			Not[VectorQ[target,IntegerQ]], None,
+			rs==={}, 1,
+			gens==={}, If[AllTrue[target,#==0&],1,None],
+			True,
+				ords=Map[MultiplicativeOrder[#,q]&,gens];
+				onGens=Table[Mod[Round[phi*Arg[N[DC[q,g][r]]]/(2\[Pi])],phi],{g,gens},{r,rs}];
+				exponents=Tuples[Map[Range[0,#-1]&,ords]];
+				hits=Pick[exponents,Map[#===target&,Mod[exponents . onGens,phi]]];
+				If[hits==={},None,Min[Map[Mod[Times@@PowerMod[gens,#,q],q]&,hits]]]]];
+
+
+(* The first character, by modulus and then by index, that takes the value zs[[k]] at the integer rs[[k]] for every k, or $Failed if there is none. *)
+identifyFromConstraints[rs_List,zs_List]:=
+	Module[
+		{phases=Map[valuePhase,zs],unit,zero,rUnit,fUnit,rZero,primesUnit,orders,q=0,m,found=$Failed},
+		If[MemberQ[phases,$Failed],Return[$Failed]];
+		unit=Flatten[Position[phases,_Rational|_Integer,{1},Heads->False]];
+		zero=Flatten[Position[phases,zeroValue,{1},Heads->False]];
+		{rUnit,fUnit,rZero}={rs[[unit]],phases[[unit]],rs[[zero]]};
+
+		(* Only the trivial character is not 0 at 0, and it is 1 everywhere. *)
+		If[MemberQ[rUnit,0],
+			Return[If[rZero==={}&&AllTrue[fUnit,#==0&],DC[1,1],$Failed]]];
+		(* A character is 0 at r exactly if r and the modulus have a common prime factor, and such a prime cannot divide any r where the character is not 0. *)
+		primesUnit=DeleteCases[Union[Flatten[Map[First,Map[FactorInteger,Abs[rUnit]],{2}]]],1];
+		If[AnyTrue[rZero,#!=0&&Complement[DeleteCases[Map[First,FactorInteger[Abs[#]]],1],primesUnit]==={}&],Return[$Failed]];
+		If[Not[relationsRespectedQ[rUnit,fUnit]],Return[$Failed]];
+
+		(* The values are consistent, so there is a character. Look for it by increasing modulus. 
+		The order of the value at r has to divide the multiplicative order of r, which rules out most moduli quickly. *)
+		orders=Map[Denominator,fUnit];
+		While[found===$Failed,
+			q++;
+			If[
+				AllTrue[rUnit,CoprimeQ[#,q]&]&&
+				NoneTrue[rZero,CoprimeQ[#,q]&]&&
+				If[q==1,
+					AllTrue[orders,#==1&],
+					AllTrue[Range[Length[rUnit]],Divisible[MultiplicativeOrder[Mod[rUnit[[#]],q],q],orders[[#]]]&]],
+
+				m=firstIndexWithPhases[q,rUnit,fUnit];
+				If[IntegerQ[m],found=DC[q,m]]]];
+		found];
+
+
+(* A list of values at 1, 2, ..., n. A character is completely multiplicative, so after checking that the list is, 
+only the values at the primes are needed. *)
+identifyFromList[zs_List]:=
+	Module[
+		{n=Length[zs],zn=N[zs],primes},
+		primes=Select[Range[n],PrimeQ];
+		If[n>=1&&Abs[zn[[1]]-1]>10^-8,Return[$Failed]];
+		If[AnyTrue[Range[2,n],Abs[zn[[#]]-Product[zn[[pe[[1]]]]^pe[[2]],{pe,FactorInteger[#]}]]>10^-8&],Return[$Failed]];
+		identifyFromConstraints[primes,zs[[primes]]]];
+
+
+IdentifyCharacter[zs_List]/;VectorQ[zs,NumericQ]:=identifyFromList[zs];
+
+IdentifyCharacter[constraints_Association]/;VectorQ[Keys[constraints],IntegerQ]&&VectorQ[Values[constraints],NumericQ]:=
+	identifyFromConstraints[Keys[constraints],Values[constraints]];
 
 IdentifyCharacter[args___]:=Null/;(identifyCharacterComplaint[args];False);
 
-identifyCharacterComplaint[ListOfValues_List]:=Message[IdentifyCharacter::none,Length[ListOfValues],ListOfValues];
-identifyCharacterComplaint[x_]:=Message[IdentifyCharacter::list,x];
+identifyCharacterComplaint[x_]:=Message[IdentifyCharacter::vals,x];
 identifyCharacterComplaint[args___]:=ArgumentCountQ[IdentifyCharacter,Length[{args}],1,1];
-(*SAD: IdentifyCharacter needs a full period of values.*)
-(*SAD: IdentifyCharacter does not take advantage of generators.*)
+(*SAD: IdentifyCharacter tries every modulus in turn, although most are ruled out quickly.*)
 
 
 ConreyIndexToMathematicaIndex[\[Chi]_DC?CharacterQ]:=ConreyIndexToMathematicaIndex[\[Chi]]=
@@ -547,7 +648,7 @@ Times[DC[Q,Mod[ConreyIndex[LiftCharacter[DC[q1,m1],Q]]*ConreyIndex[LiftCharacter
 
 (* ::Subsection:: *)
 (*Zeros of L-Series:*)
-(*DirichletL, LSeriesXi, CharacterData, LSeriesZeroHeights, CountLZeros, NTchi, CountLZerosBound, LSeriesZeros*)
+(*DirichletL, LFunctionXi, CharacterData, LFunctionZeroHeights, CountLZeros, CountLZerosBound, LFunctionZeros, and the deprecated names NTchi and LSeriesZeros*)
 
 
 DC/:DirichletL[\[Chi]_DC?CharacterQ,s_]:=Module[{q,m},{q,m}=ConreyIndexToMathematicaIndex[\[Chi]];DirichletL[q,m,s]];
@@ -556,7 +657,7 @@ DC/:DirichletL[\[Chi]_DC?zeroFunctionQ,s_]:=0;
 
 
 (* See http://arxiv.org/pdf/1102.2680v1.pdf for details and symmetries of Xi. *)
-LSeriesXi[\[Chi]_DC?CharacterQ,t_]:=
+LFunctionXi[\[Chi]_DC?CharacterQ,t_]:=
 	Module[
 		{s=1/2+t I,b=Boole[OddQ[\[Chi]]],q,m},
 		
@@ -570,7 +671,7 @@ $ZeroDataMaxModulus = 933;
 CharacterData := CharacterData = Normal[Import[$ZeroDataFile]];
 
 
-LSeriesZeroHeights[chi_DC?CharacterQ]:=LSeriesZeroHeights[chi]=
+LFunctionZeroHeights[chi_DC?CharacterQ]:=LFunctionZeroHeights[chi]=
 	Module[{primchar,conjchar,q,index,data,zeros,maxq=934},
 		primchar=InducingCharacter[chi];
 		q=CharacterModulus[primchar];
@@ -601,7 +702,7 @@ LSeriesZeroHeights[chi_DC?CharacterQ]:=LSeriesZeroHeights[chi]=
 (*Let \[Chi] be primitive with modulus q, let a be 0 or 1 according to whether \[Chi] is even or odd, and let \[CapitalLambda](s)=(q/\[Pi])^((s+a)/2) \[CapitalGamma]((s+a)/2) L(s,\[Chi]) (times s(s-1) if q=1). The functional equation takes \[CapitalLambda](s,\[Chi]) to a multiple of the conjugate of \[CapitalLambda](1-Conjugate[s],\[Chi]), and so the number of zeros with height in the open interval (t1,t2) is F(t2)-F(t1), where \[Pi] F(t) is the argument of \[CapitalLambda](1/2+i t), defined by continuous variation along the segment from 2+i t to 1/2+i t, starting from the principal value of the logarithm at 2+i t. The gamma factor is handled by LogGamma, and Re[L(2+i t,\[Chi])]>0.*)
 
 
-CountLZeros::intv = LSeriesZeros::intv = CountLZerosBound::intv = "`1` is not a bounded interval of heights. The heights should be given in the form Interval[{a1,b1},{a2,b2},...] with every endpoint a finite real number.";
+CountLZeros::intv = LFunctionZeros::intv = CountLZerosBound::intv = "`1` is not a bounded interval of heights. The heights should be given in the form Interval[{a1,b1},{a2,b2},...] with every endpoint a finite real number.";
 CountLZeros::nodata = "The table of zeros was not found at `1`. All zeros will be counted numerically.";
 CountLZeros::acc = "The numerical count of the zeros for `1` with height between `2` and `3` came to `4`, which is not close to an integer. An endpoint is probably very close to the height of a zero, and the number returned may be off by one.";
 
@@ -666,7 +767,7 @@ tabulatedZeros[prim_DC]:=
 			If[Not[TrueQ[$ZeroDataWarned]],$ZeroDataWarned=True;Message[CountLZeros::nodata,$ZeroDataFile]];
 			{0,{}},
 		True,
-			LSeriesZeroHeights[prim]];
+			LFunctionZeroHeights[prim]];
 
 
 (* The number of zeros with height in the closed interval [a,b]: the table for heights in [-H,H], numerics outside. *)
@@ -693,7 +794,7 @@ CountLZeros[args___]:=Null/;(countLZerosComplaint[args];False);
 countLZerosComplaint[\[Chi]_,T_]:=zeroArgumentsComplaint[CountLZeros,\[Chi],T];
 countLZerosComplaint[args___]:=ArgumentCountQ[CountLZeros,Length[{args}],2,2];
 
-(* Used by CountLZeros and by LSeriesZeros. Returns True if both arguments are fine, and otherwise issues a message and returns False. *)
+(* Used by CountLZeros and by LFunctionZeros. Returns True if both arguments are fine, and otherwise issues a message and returns False. *)
 zeroArgumentsComplaint[f_Symbol,\[Chi]_,T_]:=
 	Which[
 		characterProblem[f,\[Chi]], False,
@@ -705,7 +806,9 @@ zeroArgumentsComplaint[f_Symbol,\[Chi]_,T_]:=
 (*NTchi*)
 
 
+(* The old names. *)
 NTchi[args___]:=CountLZeros[args];
+LSeriesZeros[args___]:=LFunctionZeros[args];
 
 
 (* ::Subsubsection:: *)
@@ -771,11 +874,11 @@ countLZerosBoundComplaint[args___]:=ArgumentCountQ[CountLZerosBound,Length[{args
 
 
 (* ::Subsubsection:: *)
-(*LSeriesZeros*)
+(*LFunctionZeros*)
 
 
-LSeriesZeros::step = "`1` is not a positive step size.";
-LSeriesZeros::missing = "Found `1` sign changes, but there are `2` zeros for `3` with height between `4` and `5`. The zeros returned for that range are not reliable: zeros may be missing, or may be multiple or very close together.";
+LFunctionZeros::step = "`1` is not a positive step size.";
+LFunctionZeros::missing = "Found `1` sign changes, but there are `2` zeros for `3` with height between `4` and `5`. The zeros returned for that range are not reliable: zeros may be missing, or may be multiple or very close together.";
 
 
 (* The heights, strictly between t1 and t2, of the zeros of L(s,prim) on the critical line, by sign changes.
@@ -800,7 +903,7 @@ searchForZeros[prim_DC,t1_Real,t2_Real,stepsize_]:=
 				vals=Riffle[vals,Map[Z,mids]];
 				halvings++];
 			If[Length[changes[]]!=count,
-				Message[LSeriesZeros::missing,Length[changes[]],count,prim,t1,t2]];
+				Message[LFunctionZeros::missing,Length[changes[]],count,prim,t1,t2]];
 			Table[
 				x/.FindRoot[Z[x],{x,ts[[k]],ts[[k+1]]},Method->"Brent",AccuracyGoal->10,PrecisionGoal->10],
 				{k,changes[]}]]];
@@ -816,26 +919,26 @@ zerosOnSegment[prim_DC,H_,zeros_List,{a_Real,b_Real},stepsize_]:=
 			If[b>H,searchForZeros[prim,Max[a,H],b,stepsize],{}]]];
 
 
-LSeriesZeros[\[Chi]_DC?CharacterQ,T_Interval?heightIntervalQ,stepsize:(Automatic|_?Positive):Automatic]:=
+LFunctionZeros[\[Chi]_DC?CharacterQ,T_Interval?heightIntervalQ,stepsize:(Automatic|_?Positive):Automatic]:=
 	Module[
 		{prim=InducingCharacter[\[Chi]],H,zeros},
 		{H,zeros}=tabulatedZeros[prim];
 		Join@@Map[zerosOnSegment[prim,H,zeros,#,N[stepsize]]&,N[List@@T]]];
 
 (* Anything else is a mistake: say what is wrong, and return unevaluated. *)
-LSeriesZeros[args___]:=Null/;(lSeriesZerosComplaint[args];False);
+LFunctionZeros[args___]:=Null/;(lFunctionZerosComplaint[args];False);
 
-lSeriesZerosComplaint[\[Chi]_,T_]:=zeroArgumentsComplaint[LSeriesZeros,\[Chi],T];
-lSeriesZerosComplaint[\[Chi]_,T_,stepsize_]:=
-	If[zeroArgumentsComplaint[LSeriesZeros,\[Chi],T],
-		Message[LSeriesZeros::step,stepsize]];
-lSeriesZerosComplaint[args___]:=ArgumentCountQ[LSeriesZeros,Length[{args}],2,3];
+lFunctionZerosComplaint[\[Chi]_,T_]:=zeroArgumentsComplaint[LFunctionZeros,\[Chi],T];
+lFunctionZerosComplaint[\[Chi]_,T_,stepsize_]:=
+	If[zeroArgumentsComplaint[LFunctionZeros,\[Chi],T],
+		Message[LFunctionZeros::step,stepsize]];
+lFunctionZerosComplaint[args___]:=ArgumentCountQ[LFunctionZeros,Length[{args}],2,3];
 
-(*SAD: LSeriesZeros does not take advantage of symmetry of real characters when it searches.*)
-(*SAD: LSeriesZeros does not go to arbitrary precision.*)
-(*SAD: LSeriesZeros does not use Compile for the function whose sign changes it looks for.*)
-(*SAD: LSeriesZeros only finds zeros on the critical line. A zero off the line, or a multiple zero, results in a warning.*)
-(*SAD: LSeriesZeros refines the whole grid when a sign change is missing, rather than only where it is missing.*)
+(*SAD: LFunctionZeros does not take advantage of symmetry of real characters when it searches.*)
+(*SAD: LFunctionZeros does not go to arbitrary precision.*)
+(*SAD: LFunctionZeros does not use Compile for the function whose sign changes it looks for.*)
+(*SAD: LFunctionZeros only finds zeros on the critical line. A zero off the line, or a multiple zero, results in a warning.*)
+(*SAD: LFunctionZeros refines the whole grid when a sign change is missing, rather than only where it is missing.*)
 
 
 (* ::Subsection::Closed:: *)
@@ -843,14 +946,14 @@ lSeriesZerosComplaint[args___]:=ArgumentCountQ[LSeriesZeros,Length[{args}],2,3];
 
 
 (* ::Text:: *)
-(*These definitions are the least specific ones, so they are used only when nothing above applies. Each gives a message about the first argument, or about the number of arguments, and then leaves the input unevaluated. CountLZeros, CountLZerosBound, LSeriesZeros and IdentifyCharacter have their own versions above.*)
+(*These definitions are the least specific ones, so they are used only when nothing above applies. Each gives a message about the first argument, or about the number of arguments, and then leaves the input unevaluated. CountLZeros, CountLZerosBound, LFunctionZeros and IdentifyCharacter have their own versions above.*)
 
 
 Scan[
 	Function[{f,nmin,nmax},
 		f[args___]:=Null/;(complainAboutCharacter[f,{args},nmin,nmax];False)]@@#&,
 	{{ConreyIndexToMathematicaIndex,1,1},{LMFDBLink,1,1},{InducedModuli,1,1},{Conductor,1,1},{InducingCharacter,1,1},
-	 {CharacterOrder,1,2},{LiftCharacter,2,2},{ConjugateCharacter,1,1},{LSeriesXi,2,2},{LSeriesZeroHeights,1,1}}];
+	 {CharacterOrder,1,2},{LiftCharacter,2,2},{ConjugateCharacter,1,1},{LFunctionXi,2,2},{LFunctionZeroHeights,1,1}}];
 
 Scan[
 	Function[{f,nmin,nmax},
