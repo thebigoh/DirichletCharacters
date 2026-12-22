@@ -75,6 +75,14 @@ FactorCharacter::usage="FactorCharacter[\[Chi]] returns a list of characters who
 The list is ordered by the prime dividing the modulus, and then by the prime dividing the order, and there is only one such list. Times@@FactorCharacter[\[Chi]]==\[Chi] is always True.";
 LiftCharacter::usage="LiftCharacter[\[Chi],Q] returns a character \[Tau] with modulus Q and \[Chi]*DC[Q,1] = \[Tau].";
 
+GaussSum::usage="GaussSum[\[Chi]] returns the Gauss sum of the character \[Chi], given in the form DC[q,i], which is the sum of \[Chi](a) Exp[2 \[Pi] I a/q] over a modulo q. \
+GaussSum[\[Chi],n] returns the sum of \[Chi](a) Exp[2 \[Pi] I a n/q] over a modulo q. \
+The result is exact, and is the product of a rational number, a square root, a root of unity, and a sum for each prime p for which the factor of the inducing character at p is primitive with modulus p and is not real. Everything else is evaluated in closed form. \
+With the option WorkingPrecision->k, the result is a number with precision k, and the sums are done numerically. The Gauss sum of the zero function is 0.";
+RootNumber::usage="RootNumber[\[Chi]] returns the root number of the character \[Chi], given in the form DC[q,i], which is the number of absolute value 1 in the functional equation of its L-function. It is the Gauss sum of the primitive character that induces \[Chi], divided by Sqrt[d] if that character is even and by I Sqrt[d] if it is odd, where d is the conductor. \
+The result is exact, unless the option WorkingPrecision->k is given.";
+JacobiSum::usage="JacobiSum[\[Chi],\[Psi]] returns the Jacobi sum of \[Chi] and \[Psi], given in the form DC[q,i], which is the sum of \[Chi](a) \[Psi](1-a) over a modulo the least common multiple of the two moduli. \
+The result is exact, and is a combination of roots of unity with integer coefficients, unless the option WorkingPrecision->k is given. The Jacobi sum with the zero function is 0.";
 CharacterDecomposition::usage="CharacterDecomposition[{\!\(\*SubscriptBox[\(z\), \(1\)]\),\!\(\*SubscriptBox[\(z\), \(2\)]\),...,\!\(\*SubscriptBox[\(z\), \(q\)]\)}] returns {{\!\(\*SubscriptBox[\(c\), \(1\)]\),...,\!\(\*SubscriptBox[\(c\), \(k\)]\)},{\!\(\*SubscriptBox[\(\[Chi]\), \(1\)]\),...,\!\(\*SubscriptBox[\(\[Chi]\), \(k\)]\)}}, where the \!\(\*SubscriptBox[\(\[Chi]\), \(i\)]\) are characters with modulus q and the \!\(\*SubscriptBox[\(c\), \(i\)]\) are nonzero numbers, and the sum of the \!\(\*SubscriptBox[\(c\), \(i\)]\)\!\(\*SubscriptBox[\(\[Chi]\), \(i\)]\) is the function with period q that takes the value \!\(\*SubscriptBox[\(z\), \(x\)]\) at x (so that \!\(\*SubscriptBox[\(z\), \(q\)]\) is the value at 0). \
 There is such a combination exactly if \!\(\*SubscriptBox[\(z\), \(x\)]\) is 0 whenever x and q have a common factor, and otherwise $Failed is returned. If every \!\(\*SubscriptBox[\(z\), \(x\)]\) is 0, then {{0},{DC[q,1]}} is returned. \
 Exact input gives exact coefficients. Approximate input gives approximate coefficients, and a coefficient that is less than \!\(\*SuperscriptBox[\(10\), \(-10\)]\) times the largest value is taken to be 0.";
@@ -129,7 +137,7 @@ zeroFunctionQ[DC[q_Integer?Positive,m_Integer]]:=Not[CoprimeQ[q,m]];
 zeroFunctionQ[_]:=False;
 
 $CommandsNeedingCharacter={ConreyIndexToMathematicaIndex,LMFDBLink,InducedModuli,Conductor,InducingCharacter,CharacterOrder,
-	LiftCharacter,FactorCharacter,ConjugateCharacter,LFunctionXi,LFunctionZeroHeights,CountLZeros,CountLZerosBound,LFunctionZeros};
+	LiftCharacter,FactorCharacter,ConjugateCharacter,RootNumber,LFunctionXi,LFunctionZeroHeights,CountLZeros,CountLZerosBound,LFunctionZeros};
 $CommandsNeedingModulus={Generators,CharacterIndices,CharacterGroup,PrimitiveCharacters,NumberOfPrimitiveCharacters,
 	CharacterTable,ConreyIndexFromMathematicaIndex};
 
@@ -401,11 +409,11 @@ LMFDBLink[\[Chi]_DC?CharacterQ]:=
 TrivialCharacterQ[\[Chi]_DC?CharacterQ]:=CharacterModulus[\[Chi]]==1;
 TrivialCharacterQ[_]:=False;
 
-PrincipalCharacterQ[\[Chi]_DC?CharacterQ]:=Mod[ConreyIndex[\[Chi]],CharacterModulus[\[Chi]]]==1;
+PrincipalCharacterQ[\[Chi]_DC?CharacterQ]:=ConreyIndex[\[Chi]]==1;
 PrincipalCharacterQ[DC[1,1]] = True;
 PrincipalCharacterQ[_]:=False;
 
-RealCharacterQ[\[Chi]_DC?CharacterQ]:=PowerMod[ConreyIndex[\[Chi]],2,CharacterModulus[\[Chi]]]==1;
+RealCharacterQ[\[Chi]_DC?CharacterQ]:=Divisible[ConreyIndex[\[Chi]]^2-1,CharacterModulus[\[Chi]]];
 RealCharacterQ[DC[1,1]] = True;
 RealCharacterQ[_]:=False;
 
@@ -567,6 +575,9 @@ liftModulusQ[\[Chi]_,NewQ_]:=TrueQ[IntegerQ[NewQ]&&NewQ>0&&Divisible[NewQ,Charac
 LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_]:=
 	Null/;(Not[liftModulusQ[\[Chi],NewQ]]&&(Message[LiftCharacter::mult,NewQ,\[Chi]];False));
 
+(* Nothing to do if the modulus does not change. This also covers the modulus 1, which has no prime factors. *)
+LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_Integer?Positive]/;NewQ==CharacterModulus[\[Chi]]:=DC[NewQ,ConreyIndex[\[Chi]]];
+
 LiftCharacter[\[Chi]_DC?CharacterQ,NewQ_Integer?Positive]/;liftModulusQ[\[Chi],NewQ]:=Module[
 	{q=CharacterModulus[\[Chi]],
 	m=ConreyIndex[\[Chi]],
@@ -623,7 +634,7 @@ DC/:Power[\[Chi]_DC?zeroFunctionQ,exponent_Integer?NonPositive]:=Null/;(Message[
 DC/:Power[\[Chi]_DC?CharacterQ,exponent_Integer]:=Module[
 	{q=CharacterModulus[\[Chi]],
 	m=ConreyIndex[\[Chi]]},
-	DC[q,PowerMod[m,exponent,q]]];
+	DC[q,Mod[PowerMod[m,exponent,q],q,1]]];
 
 
 DC/:Equal[DC[q1_Integer,m1_Integer],DC[q2_Integer,m2_Integer]]:=
@@ -663,15 +674,15 @@ Not[CoprimeQ[q1,m1]&&CoprimeQ[q2,m2]],
 Times[DC[LCM[q1,q2],0],othercharacters],
 
 q1==q2,
-Times[DC[q1,Mod[m1 m2,q1]],othercharacters],
+Times[DC[q1,Mod[m1 m2,q1,1]],othercharacters],
 
 CoprimeQ[q1,q2],
-Times[DC[q1 q2,ChineseRemainder[{m1,m2},{q1,q2}]],othercharacters],
+Times[DC[q1 q2,Mod[ChineseRemainder[{m1,m2},{q1,q2}],q1 q2,1]],othercharacters],
 
 True,
 Block[
 {Q=LCM[q1,q2]},
-Times[DC[Q,Mod[ConreyIndex[LiftCharacter[DC[q1,m1],Q]]*ConreyIndex[LiftCharacter[DC[q2,m2],Q]],Q]],othercharacters]
+Times[DC[Q,Mod[ConreyIndex[LiftCharacter[DC[q1,m1],Q]]*ConreyIndex[LiftCharacter[DC[q2,m2],Q]],Q,1]],othercharacters]
 ]
 ];
 
@@ -983,21 +994,35 @@ lFunctionZerosComplaint[args___]:=ArgumentCountQ[LFunctionZeros,Length[{args}],2
 CharacterDecomposition::vals = "`1` is not a nonempty list of numbers.";
 
 
-(* Returns {units, P}, where units is CharacterIndices[q] and P is a matrix of integers with
-DC[q,units[[i]]] taking the value Exp[2 \[Pi] I P[[i,j]]/EulerPhi[q]] at units[[j]].
-The value of DC[q,m] at x is multiplicative in m and in x, so the values at generators of the units give all of the values. *)
-characterPhaseTable[q_Integer?Positive]:=
+(* The value of DC[q,m] at x is multiplicative in m and in x, so the values of the characters DC[q,g] at h, 
+for generators g and h of the units modulo q, give all of the values of all of the characters with modulus q.
+Returns {units, A, onGens}. Here units is CharacterIndices[q]. The i-th unit is the product of the generators raised to the powers A[[i]]. 
+And DC[q,g] takes the value Exp[2 \[Pi] I onGens[[j,l]]/EulerPhi[q]] at h, for the j-th generator g and the l-th generator h. *)
+unitCoordinates[q_Integer?Positive]:=
 	Module[
-		{phi=EulerPhi[q],units=CharacterIndices[q],gens=Generators[q],ords,tuples,coordinates,onGens,A},
+		{phi=EulerPhi[q],units=CharacterIndices[q],gens=Generators[q],ords,tuples,coordinates},
 		If[gens==={},
-			{units,ConstantArray[0,{Length[units],Length[units]}]},
+			{units,{{}},{}},
 			ords=Map[MultiplicativeOrder[#,q]&,gens];
 			tuples=Tuples[Map[Range[0,#-1]&,ords]];
-			(* the exponents that give each unit as a product of powers of the generators *)
 			coordinates=AssociationThread[Map[Mod[Times@@PowerMod[gens,#,q],q]&,tuples],tuples];
-			A=Map[coordinates,units];
-			onGens=Table[Mod[Round[phi*Arg[N[DC[q,g][h]]]/(2\[Pi])],phi],{g,gens},{h,gens}];
-			{units,Mod[A . onGens . Transpose[A],phi]}]];
+			{units,
+			 Map[coordinates,units],
+			 Table[Mod[Round[phi*Arg[N[DC[q,g][h]]]/(2\[Pi])],phi],{g,gens},{h,gens}]}]];
+
+(* A list of integers k, one for each unit x modulo q in increasing order, with DC[q,m] taking the value Exp[2 \[Pi] I k/EulerPhi[q]] at x. *)
+characterExponents[q_Integer?Positive,m_Integer,{units_List,A_List,onGens_List}]:=
+	If[onGens==={},
+		{0},
+		Mod[A . (A[[First[FirstPosition[units,Mod[m,q,1]]]]] . onGens),EulerPhi[q]]];
+characterExponents[q_Integer?Positive,m_Integer]:=characterExponents[q,m,unitCoordinates[q]];
+
+(* Returns {units, P}, where P is a matrix of integers with DC[q,units[[i]]] taking the value Exp[2 \[Pi] I P[[i,j]]/EulerPhi[q]] at units[[j]]. *)
+characterPhaseTable[q_Integer?Positive]:=
+	Module[
+		{units,A,onGens},
+		{units,A,onGens}=unitCoordinates[q];
+		{units,If[onGens==={},{{0}},Mod[A . onGens . Transpose[A],EulerPhi[q]]]}];
 
 
 (* Exact input gets exact coefficients, and a coefficient that is an ordinary or Gaussian rational number is returned as one. *)
@@ -1033,6 +1058,224 @@ CharacterDecomposition[args___]:=Null/;(characterDecompositionComplaint[args];Fa
 
 characterDecompositionComplaint[x_]:=Message[CharacterDecomposition::vals,x];
 characterDecompositionComplaint[args___]:=ArgumentCountQ[CharacterDecomposition,Length[{args}],1,1];
+
+
+(* ::Subsection::Closed:: *)
+(*Gauss sums:*)
+(*GaussSum, RootNumber, JacobiSum*)
+
+
+(* ::Text:: *)
+(*The Gauss sum G(n,\[Chi]) of a function \[Chi] with period q is the sum of \[Chi](a) Exp[2 \[Pi] I a n/q] over a modulo q, and \[Tau](\[Chi])=G(1,\[Chi]). Four facts reduce every Gauss sum of a character to Gauss sums of primitive characters with prime modulus and order more than 2, which are the only ones that are computed as sums.*)
+(*1. If \[Chi] has modulus q and is induced by the primitive character \[Psi] with modulus d, and r=q/GCD[q,n], then G(n,\[Chi]) is 0 unless d divides r, and then it is Conjugate[\[Psi](n/GCD[q,n])] \[Psi](r/d) MoebiusMu[r/d] EulerPhi[q]/EulerPhi[r] \[Tau](\[Psi]).*)
+(*2. If \[Psi] is the product of characters \[Psi]i whose moduli qi are the prime powers in the factorization of d, then \[Tau](\[Psi]) is the product of the \[Psi]i(d/qi) \[Tau](\[Psi]i).*)
+(*3. The primitive real character with modulus an odd prime p has \[Tau] equal to Sqrt[p] if p is 1 modulo 4, and I Sqrt[p] if p is 3 modulo 4.*)
+(*4. A primitive character with modulus p^e and e>=2 has an explicit \[Tau], which is Sqrt[p^e] times a root of unity. See gaussPrimePower.*)
+(*Roots of unity are kept as rational numbers f, standing for Exp[2 \[Pi] I f], so that they multiply exactly.*)
+
+
+(* f with DC[q,m] taking the value Exp[2 \[Pi] I f] at x, or None if the value is 0. *)
+characterPhase[DC[q_Integer,m_Integer],x_Integer]:=
+	With[{value=DC[q,m][x],phi=EulerPhi[q]},
+		If[value===0,
+			None,
+			Mod[Round[phi*Arg[N[value,30+Ceiling[Log[10,phi+1]]]]/(2\[Pi])],phi]/phi]];
+
+
+(* A sum of roots of unity Exp[2 \[Pi] I f], done exactly, or numerically with the given precision. *)
+sumOfRootsOfUnity[phases_List,precision_]:=
+	Which[
+		precision===Infinity, Total[Exp[2\[Pi]*I*phases]],
+		precision===MachinePrecision, Total[Exp[2.*\[Pi]*I*N[phases]]],
+		True, Total[Exp[2\[Pi]*I*N[phases,precision+10]]]];
+
+toPrecision[x_,precision_]:=
+	Which[
+		precision===Infinity, x,
+		precision===MachinePrecision, N[x],
+		True, N[x,precision]];
+
+precisionQ[precision_]:=precision===Infinity||precision===MachinePrecision||TrueQ[precision>0];
+
+
+(* The sum of DC[q,m](a) Exp[2 \[Pi] I a/q] over the units a, with no cleverness. *)
+gaussSumDirectly[q_Integer,m_Integer,precision_]:=
+	Module[
+		{coordinates=unitCoordinates[q]},
+		sumOfRootsOfUnity[characterExponents[q,m,coordinates]/EulerPhi[q]+First[coordinates]/q,precision]];
+
+
+(* ::Text:: *)
+(*Let \[Chi] be primitive with modulus p^e, e>=2, and \[Alpha]=Floor[e/2]. On the integers 1+p^(e-\[Alpha])t the character is additive in t, and so \[Chi](1+p^(e-\[Alpha])t)=Exp[2 \[Pi] I c t/p^\[Alpha]] for an integer c. Writing a=u(1+p^(e-\[Alpha])t) in the Gauss sum and summing over t first leaves only the u that are -c modulo p^\[Alpha].*)
+(*If e is even, there is one such u modulo p^\[Alpha], and \[Tau](\[Chi])=p^\[Alpha] \[Chi](u) Exp[2 \[Pi] I u/p^e].*)
+(*If e is odd, there are p of them modulo p^(\[Alpha]+1), namely u0+p^\[Alpha]v, and \[Tau](\[Chi])=p^\[Alpha] times the sum over v of g(v)=\[Chi](u0+p^\[Alpha]v) Exp[2 \[Pi] I (u0+p^\[Alpha]v)/p^e]. For p=2 the two terms differ by a factor of I or -I. For odd p, g(v)/g(0) is Exp[2 \[Pi] I (b1 v+b2 v^2)/p], and the sum is a quadratic Gauss sum.*)
+(*Returns {f, n, sums}, meaning \[Tau](\[Chi])=Exp[2 \[Pi] I f] Sqrt[n] times the product of the second parts of the pairs in sums, which is a list of pairs {modulus, value of a Gauss sum that had to be added up}.*)
+
+
+gaussPrimePower[p_Integer,e_Integer,m_Integer,precision_]:=
+	Module[
+		{pe=p^e,alpha=Floor[e/2],chi,c,u0,g,f1,k1,k2,b1,b2,result=$Failed},
+		chi=DC[pe,m];
+		Which[
+			e==1&&Mod[m,p]==p-1,
+				result={If[Mod[p,4]==3,1/4,0],p,{}},
+			e==1,
+				result={0,1,{{p,gaussSumDirectly[p,m,precision]}}},
+			True,
+				c=p^alpha*characterPhase[chi,1+p^(e-alpha)];
+				If[IntegerQ[c]&&CoprimeQ[c,p],
+					u0=Mod[-c,p^alpha];
+					g[v_]:=characterPhase[chi,u0+p^alpha*v]+(u0+p^alpha*v)/pe;
+					Which[
+						EvenQ[e],
+							result={g[0],pe,{}},
+						p==2,
+							f1=Mod[g[1]-g[0],1];
+							If[f1==1/4||f1==3/4,
+								result={g[0]+If[f1==1/4,1/8,-1/8],pe,{}}],
+						True,
+							k1=p*Mod[g[1]-g[0],1];
+							k2=p*Mod[g[2]-g[0],1];
+							If[IntegerQ[k1]&&IntegerQ[k2],
+								b2=Mod[(k2-2*k1)*PowerMod[2,-1,p],p];
+								b1=Mod[k1-b2,p];
+								If[b2!=0,
+									result={g[0]-b1^2*PowerMod[4*b2,-1,p]/p+If[JacobiSymbol[b2,p]==-1,1/2,0]+If[Mod[p,4]==3,1/4,0],pe,{}}]]]]];
+		(* This should not happen. If it does, the sum is still right. *)
+		If[result===$Failed,result={0,1,{{pe,gaussSumDirectly[pe,m,precision]}}}];
+		result];
+
+
+(* \[Tau] of a primitive character, in the same form {f, n, sums}. *)
+gaussPrimitive[DC[d_Integer,m_Integer],precision_]:=
+	Module[
+		{f=0,n=1,sums={},qi,mi,fi,ni,si},
+		If[d>1,
+			Do[
+				qi=pe[[1]]^pe[[2]];
+				mi=Mod[m,qi];
+				{fi,ni,si}=gaussPrimePower[pe[[1]],pe[[2]],mi,precision];
+				f+=fi+characterPhase[DC[qi,mi],d/qi];
+				n*=ni;
+				sums=Join[sums,si],
+				{pe,FactorInteger[d]}]];
+		{Mod[f,1],n,sums}];
+
+
+(* G(n,\[Chi]) for a character, or 0 for the zero function. *)
+gaussSumValue[\[Chi]_DC,n_Integer,precision_]:=
+	Module[
+		{q=CharacterModulus[\[Chi]],prim,d,r,f1,f2,f,size,sums},
+		If[zeroFunctionQ[\[Chi]],Return[0]];
+		prim=InducingCharacter[\[Chi]];
+		d=CharacterModulus[prim];
+		r=q/GCD[q,n];
+		If[Not[Divisible[r,d]]||MoebiusMu[r/d]==0,Return[0]];
+		f1=characterPhase[prim,n/GCD[q,n]];
+		f2=characterPhase[prim,r/d];
+		If[f1===None||f2===None,Return[0]];
+		{f,size,sums}=gaussPrimitive[prim,precision];
+		toPrecision[
+			EulerPhi[q]/EulerPhi[r]*Sqrt[size]*Exp[2\[Pi]*I*Mod[f-f1+f2+If[MoebiusMu[r/d]==-1,1/2,0],1]]*Apply[Times,Map[Last,sums]],
+			precision]];
+
+
+dcFunctionQ[\[Chi]_]:=TrueQ[CharacterQ[\[Chi]]]||zeroFunctionQ[\[Chi]];
+
+Options[GaussSum]={WorkingPrecision->Infinity};
+Options[RootNumber]={WorkingPrecision->Infinity};
+Options[JacobiSum]={WorkingPrecision->Infinity};
+
+GaussSum::notchar = JacobiSum::notchar = "`1` is not a Dirichlet character. A character has the form DC[q,i] with q a positive integer and i an integer that is relatively prime to q.";
+GaussSum::int = "`1` is not an integer.";
+GaussSum::wprec = RootNumber::wprec = JacobiSum::wprec = "`1` is not a valid value for WorkingPrecision. It should be Infinity, MachinePrecision, or a positive number.";
+
+
+GaussSum[\[Chi]_DC?dcFunctionQ,opts:OptionsPattern[]]:=GaussSum[\[Chi],1,opts];
+
+GaussSum[\[Chi]_DC?dcFunctionQ,n_Integer,opts:OptionsPattern[]]:=
+	With[{precision=OptionValue[WorkingPrecision]},
+		gaussSumValue[\[Chi],n,precision]/;precisionQ[precision]];
+
+GaussSum[args___]:=Null/;(gaussSumComplaint[args];False);
+
+gaussSumComplaint[args___]:=
+	Module[
+		{positional=DeleteCases[{args},_Rule|_RuleDelayed],precision=WorkingPrecision/.Cases[{args},_Rule|_RuleDelayed]/.WorkingPrecision->Infinity},
+		Which[
+			Not[1<=Length[positional]<=2], ArgumentCountQ[GaussSum,Length[positional],1,2],
+			Not[dcFunctionQ[First[positional]]], Message[GaussSum::notchar,First[positional]],
+			Length[positional]==2&&Not[IntegerQ[Last[positional]]], Message[GaussSum::int,Last[positional]],
+			Not[precisionQ[precision]], Message[GaussSum::wprec,precision]]];
+
+
+(* The root number is for the primitive character that induces \[Chi]. *)
+rootNumberValue[\[Chi]_DC,precision_]:=
+	Module[
+		{prim=InducingCharacter[\[Chi]],f,size,sums},
+		{f,size,sums}=gaussPrimitive[prim,precision];
+		toPrecision[
+			Exp[2\[Pi]*I*Mod[f-Boole[OddQ[prim]]/4,1]]*Apply[Times,Map[Last[#]/Sqrt[First[#]]&,sums]],
+			precision]];
+
+RootNumber[\[Chi]_DC?CharacterQ,opts:OptionsPattern[]]:=
+	With[{precision=OptionValue[WorkingPrecision]},
+		rootNumberValue[\[Chi],precision]/;precisionQ[precision]];
+
+RootNumber[args___]:=Null/;(rootNumberComplaint[args];False);
+
+rootNumberComplaint[args___]:=
+	Module[
+		{positional=DeleteCases[{args},_Rule|_RuleDelayed],precision=WorkingPrecision/.Cases[{args},_Rule|_RuleDelayed]/.WorkingPrecision->Infinity},
+		Which[
+			Length[positional]!=1, ArgumentCountQ[RootNumber,Length[positional],1,1],
+			characterProblem[RootNumber,First[positional]], Null,
+			Not[precisionQ[precision]], Message[RootNumber::wprec,precision]]];
+
+
+(* ::Text:: *)
+(*The Jacobi sum of two functions with periods q1 and q2 is the sum of \[Chi](a) \[Psi](1-a) over a modulo LCM[q1,q2]. Every term is 0 or a root of unity, so the terms are counted by their value, and the sum is returned as a combination of roots of unity with integer coefficients.*)
+
+
+(* The sum of n Exp[2 \[Pi] I f] over the pairs {f,n}, written in terms of the powers of one root of unity that are a basis, 
+so that the result is the same however the sum was first written. In particular, a rational number comes out as a rational number. *)
+rootsOfUnityCombination[counts_List]:=
+	If[counts==={},
+		0,
+		Module[
+			{order=Apply[LCM,Map[Denominator[First[#]]&,counts]],x,coefficients},
+			coefficients=CoefficientList[
+				PolynomialRemainder[Total[Map[Last[#]*x^(order*First[#])&,counts]],Cyclotomic[order,x],x],
+				x];
+			coefficients . Table[Exp[2\[Pi]*I*k/order],{k,0,Length[coefficients]-1}]]];
+
+jacobiSumValue[\[Chi]_DC,\[Psi]_DC,precision_]:=
+	Module[
+		{q1=CharacterModulus[\[Chi]],q2=CharacterModulus[\[Psi]],first,second,phases},
+		If[zeroFunctionQ[\[Chi]]||zeroFunctionQ[\[Psi]],Return[0]];
+		(* the phases of the two characters at the units for their own moduli; a lookup of anything else is Missing *)
+		first=AssociationThread[CharacterIndices[q1],characterExponents[q1,ConreyIndex[\[Chi]]]/EulerPhi[q1]];
+		second=AssociationThread[CharacterIndices[q2],characterExponents[q2,ConreyIndex[\[Psi]]]/EulerPhi[q2]];
+		phases=Table[
+			With[{f=first[Mod[a,q1,1]],g=second[Mod[1-a,q2,1]]},
+				If[MissingQ[f]||MissingQ[g],Nothing,Mod[f+g,1]]],
+			{a,1,LCM[q1,q2]}];
+		toPrecision[rootsOfUnityCombination[Tally[phases]],precision]];
+
+JacobiSum[\[Chi]_DC?dcFunctionQ,\[Psi]_DC?dcFunctionQ,opts:OptionsPattern[]]:=
+	With[{precision=OptionValue[WorkingPrecision]},
+		jacobiSumValue[\[Chi],\[Psi],precision]/;precisionQ[precision]];
+
+JacobiSum[args___]:=Null/;(jacobiSumComplaint[args];False);
+
+jacobiSumComplaint[args___]:=
+	Module[
+		{positional=DeleteCases[{args},_Rule|_RuleDelayed],precision=WorkingPrecision/.Cases[{args},_Rule|_RuleDelayed]/.WorkingPrecision->Infinity},
+		Which[
+			Length[positional]!=2, ArgumentCountQ[JacobiSum,Length[positional],2,2],
+			Not[dcFunctionQ[First[positional]]], Message[JacobiSum::notchar,First[positional]],
+			Not[dcFunctionQ[Last[positional]]], Message[JacobiSum::notchar,Last[positional]],
+			Not[precisionQ[precision]], Message[JacobiSum::wprec,precision]]];
 
 
 (* ::Subsection::Closed:: *)

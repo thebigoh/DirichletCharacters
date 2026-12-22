@@ -18,6 +18,7 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 - `CountLZerosBound[chi, T]` gives proved lower and upper bounds for the number of zeros with height in `T`: exact where the table of zeros applies, and from an explicit theorem elsewhere.
 - `FactorCharacter[chi]` factors a character, by modulus and then by order.
 - `CharacterDecomposition` is now implemented.
+- `GaussSum`, `RootNumber` and `JacobiSum` are new.
 - `LSeriesZeros` has been renamed to `LFunctionZeros`. The old name still works, but it is deprecated.
 - `LSeriesXi` and `LSeriesZeroHeights` have been renamed to `LFunctionXi` and `LFunctionZeroHeights`. The old names are gone.
 - `IdentifyCharacter` now finds the character with the smallest modulus that has the given values, and it accepts an association of integers and values.
@@ -25,7 +26,7 @@ The zeros, guaranteed correct with 2*10^{-12}, were computed by Andrew Rechnitze
 - `InducingCharacter`, `Conductor` and `PrimitiveCharacterQ` are much faster.
 - `DC[q,i]` with `q` and `i` not relatively prime is the zero function. It is not a character, but it can be evaluated, multiplied, raised to a positive power, conjugated and compared, and it is both even and odd. Commands that need a character give a message when they are given the zero function.
 - All commands test their inputs, and give a message when the input does not make sense.
-- Unit tests for `CountLZeros` and `LFunctionZeros`, with expected values from the LMFDB.
+- Unit tests for every command, in five notebooks, with expected values from the LMFDB where it has them.
 
 ## Getting Started
 Put DirichletCharacters.wl in the directory FileNameJoin[{$UserBaseDirectory, "Applications"}]
@@ -35,7 +36,12 @@ Use "<< DirichletCharacters`" (without the double-quotes, but with the backward 
 
 Examples are in the DCExamples.nb file.
 
-Unit tests are in the CharacterUnitTests.nb file.
+Unit tests are in five testing notebooks, by kind of function. Load the package, open a notebook, and click Run.
+- `UnitTests-Basics.nb`: values of characters, the data structure, the zero function, and bad input.
+- `UnitTests-Arithmetic.nb`: properties of characters, products, powers, equality, conjugates and order.
+- `UnitTests-Conductors.nb`: induced moduli, conductors, inducing characters, primitive characters, lifting and factoring.
+- `UnitTests-LFunctions.nb`: L-functions and their zeros.
+- `UnitTests-Sums.nb`: Gauss sums, root numbers, Jacobi sums, `CharacterDecomposition` and `IdentifyCharacter`.
 
 ## Commands
 Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After loading the package, `?CountLZeros` (for example) gives the details of a command, and ``?DirichletCharacters`*`` lists them all.
@@ -80,6 +86,12 @@ Characters are written `DC[q,i]`, with modulus `q` and Conrey index `i`. After l
 - `LFunctionZeroHeights[chi]` returns the rigorously computed zeros from the table.
 - `CharacterData` is the table itself. It is loaded when needed.
 - `NTchi[chi, T]` and `LSeriesZeros[chi, T]` are deprecated names for `CountLZeros[chi, T]` and `LFunctionZeros[chi, T]`. They still work.
+
+### Gauss sums
+- `GaussSum[chi]` and `GaussSum[chi, n]` are the Gauss sums of `chi`, exactly. Characters with prime power modulus are evaluated in closed form.
+- `RootNumber[chi]` is the root number in the functional equation of the L-function.
+- `JacobiSum[chi, psi]` is the Jacobi sum.
+- All three take the option `WorkingPrecision -> k` to give numbers.
 
 ### Linear combinations
 - `CharacterDecomposition[values]` writes a function with period `q`, given by its `q` values, as a linear combination of the characters with modulus `q`.
